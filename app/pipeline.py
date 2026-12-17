@@ -24,7 +24,8 @@ STAGES: dict[str, str] = {}
 
 
 def default_engine() -> str:
-    return "motion" if motion.status()["code"] in ("ready", "install") else "classic"
+    # Fork: Quick (ffmpeg) is always the default — Claude Motion is disabled.
+    return "classic"
 
 
 def _reporter(pid: str):
@@ -332,7 +333,7 @@ async def change_music(pid: str, instruction: str, volume: float | None):
         root = motion.project_root(pid)
         base = _base_version(p)
         if not base or not (root / "index.html").exists():
-            raise RuntimeError("This video has no Claude Motion version to change the music of")
+            raise RuntimeError("This video has no Motion version to change the music of")
         tracks = layers.motion_audio(root)
         voiced = bool(tracks["voice"]) and req.get("voice") != tts.NO_VOICE
         vol = volume if volume is not None else info["volume"]

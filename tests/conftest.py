@@ -12,6 +12,8 @@ import pytest
 
 _DATA = Path(tempfile.mkdtemp(prefix="autoclip-tests-"))
 os.environ["DATA_DIR"] = str(_DATA)
+# Offline BYO AI for any test that hits the text layer without an explicit monkeypatch.
+os.environ.setdefault("AI_MOCK", "1")
 
 FIXTURES = Path(__file__).parent / "fixtures"
 

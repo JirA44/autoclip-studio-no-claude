@@ -27,6 +27,24 @@ logging.basicConfig(level=logging.INFO)
 async def lifespan(app: FastAPI):
     db.init()
     settings.migrate()
+    # Bootstrap BYO AI when env is ready (no Claude Agent SDK login).
+    from . import ai_provider as ai
+    import os
+
+    avail = ai.available()
+    if avail["ok"]:
+        cfg = settings.get("claude")
+        if not cfg.get("source") or cfg.get("source") not in ("openai_compat", "api_key", "app", "system"):
+            settings.put(
+                "claude",
+                {
+                    **cfg,
+                    "source": avail.get("source") or "openai_compat",
+                    "model": os.environ.get("AI_MODEL") or cfg.get("model") or "byo-ai",
+                    "motion_model": "disabled",
+                    "designer_model": "disabled",
+                },
+            )
     context.cleanup(_context_in_use())
     references.interrupted()
     templates.interrupted()
@@ -74,7 +92,7 @@ class ProjectIn(BaseModel):
     voice_rate: float = 1.0
     brand_id: str | None = None
     context_ids: list[str] = []
-    engine: str | None = None  # motion | classic (default: motion when available)
+    engine: str | None = None  # motion | classic (default: classic / Quick in this fork)
     workspace_id: str | None = None
     model: str | None = None   # Claude model for this video (default: Connections setting for the engine)
     effort: str | None = None  # low | medium | high | xhigh | max (default: Connections setting)
@@ -141,7 +159,7 @@ class ApiKeyIn(BaseModel):
 
 
 class SourceIn(BaseModel):
-    source: str  # "" (disconnected) | app | system | api_key
+    source: str  # "" (disconnected) | openai_compat | api_key | app | system
 
 
 # ------------------------------------------------------------------ status & settings
@@ -228,7 +246,7 @@ def claude_login_cancel():
 
 @app.post("/api/claude/source")
 def claude_source(body: SourceIn):
-    if body.source not in ("", "app", "system", "api_key"):
+    if body.source not in ("", "openai_compat", "app", "system", "api_key"):
         raise HTTPException(400, "Unknown source")
     if body.source == "api_key" and not settings.get("claude")["api_key"]:
         raise HTTPException(400, "Add an API key first")
@@ -238,7 +256,7 @@ def claude_source(body: SourceIn):
 
 @app.post("/api/claude/api-key")
 async def claude_api_key(body: ApiKeyIn):
-    """Save (after checking) an Anthropic API key and use it."""
+    """Save an optional bearer key for the BYO OpenAI-compatible endpoint (AI_API_KEY)."""
     key = body.key.strip()
     if err := await claude.check_api_key(key):
         raise HTTPException(400, err)
@@ -478,7 +496,7 @@ def _design_root(pid: str, editing: bool = False) -> Path:
     p = _project(pid)
     root = motion.project_root(pid)
     if not pipeline.is_motion(p) or not (root / "index.html").exists():
-        raise HTTPException(400, "Only Claude Motion videos can be edited here")
+        raise HTTPException(400, "Only Motion videos can be edited here — Motion is disabled; use Quick")
     if editing and p["status"] in BUSY:
         raise HTTPException(409, "This video is busy")
     return root
@@ -707,7 +725,7 @@ async def create_template(body: TemplateIn):
     if p["status"] in BUSY:
         raise HTTPException(409, "This video is busy")
     if not pipeline.is_motion(p):
-        raise HTTPException(400, "Only Claude Motion videos can become templates")
+        raise HTTPException(400, "Only Motion videos can become templates — Motion is disabled in this fork")
     try:
         t = templates.start(p, body.name)
     except ValueError as e:
@@ -1010,7 +1028,7 @@ async def preview_sheet_row(tid: str, body: SheetPreviewIn):
     if body.row >= len(s["rows"]):
         raise HTTPException(400, "That row isn't in the sheet")
     if motion.status()["code"] != "ready":
-        raise HTTPException(400, "Install Claude Motion first (Connections → Claude Motion)")
+        raise HTTPException(400, motion.MOTION_DISABLED_MSG)
     cols, row = sheets.columns(t), s["rows"][body.row]
     problems = await asyncio.to_thread(sheets.check_row, t, cols, s["mapping"], s["header"], row, tid, True)
     vals = sheets.values(t, cols, s["mapping"], s["header"], row, tid)
@@ -1398,8 +1416,29 @@ def project_activity(pid: str):
 
 
 def _require_setup():
-    if not settings.get("claude")["source"]:
-        raise HTTPException(400, "Connect Claude first (Connections → Claude)")
+    """BYO AI must be configured (AI_BASE_URL / AI_MOCK) — Claude login is not used in this fork."""
+    from . import ai_provider as ai
+
+    avail = ai.available()
+    if not avail["ok"]:
+        raise HTTPException(
+            400,
+            "Configure AI first — set AI_BASE_URL + AI_MODEL (optional AI_API_KEY) in .env, or AI_MOCK=1 for smoke",
+        )
+    cfg = settings.get("claude")
+    if not cfg.get("source") or cfg.get("source") not in ("openai_compat", "api_key", "app", "system"):
+        import os
+
+        settings.put(
+            "claude",
+            {
+                **cfg,
+                "source": avail.get("source") or "openai_compat",
+                "model": os.environ.get("AI_MODEL") or cfg.get("model") or "byo-ai",
+                "motion_model": "disabled",
+                "designer_model": "disabled",
+            },
+        )
 
 
 # The composer remembers its last choices (not the topic or files) for the next video.
@@ -1465,7 +1504,7 @@ async def change_music(pid: str, body: MusicIn):
     if body.instruction.strip():
         _require_setup()
         if not compose.chrome():
-            raise HTTPException(400, "Composing music needs Claude Motion installed (Connections → Claude Motion)")
+            raise HTTPException(400, "Composing music needs a score browser — use library/free music in Connections (compose path disabled)")
     pipeline.spawn(pid, pipeline.change_music(pid, body.instruction.strip(), body.volume))
     db.update_project(pid, status="rendering", progress=1)
     return db.get_project(pid)
@@ -1692,8 +1731,8 @@ async def create_project(body: ProjectIn):
         raise HTTPException(400, "That reference video isn't ready")
     req["context"] = [m for cid in body.context_ids if (m := context.get(cid))]
     req["engine"] = body.engine or pipeline.default_engine()
-    if req["engine"] == "motion" and (st := motion.status())["code"] in ("node", "ffmpeg"):
-        raise HTTPException(400, f"Claude Motion needs setup: {st['detail']}")
+    if req["engine"] == "motion":
+        raise HTTPException(400, motion.MOTION_DISABLED_MSG)
     p = db.create_project(req, body.workspace_id)
     pipeline.start(p["id"])
     return p
@@ -1797,7 +1836,7 @@ async def save_timeline(pid: str, body: TimelineIn):
     if not p.get("timeline"):
         raise HTTPException(400, "Video has no timeline yet")
     if pipeline.is_motion(p):
-        raise HTTPException(400, "Claude Motion videos are edited with Claude (AI & review)")
+        raise HTTPException(400, "Motion videos are edited via AI & review — Motion is disabled; use Quick")
     pipeline.spawn(pid, pipeline.manual_edit(pid, body.timeline, body.title))
     return {"ok": True}
 

@@ -415,7 +415,7 @@ async def _analyze(r: dict, d: Path) -> dict:
     data = await claude.ask_json(prompt, ANALYZE_SYSTEM, kind="reference", tools=["Read", "Glob"], cwd=str(d),
                                  max_turns=16, effort="low")
     if not data.get("structure") or not data.get("recipe"):
-        raise RuntimeError("Claude couldn't describe this video — try again")
+        raise RuntimeError("AI couldn't describe this video — try again")
     data["structure"] = [b for b in data["structure"] if isinstance(b, dict)][:12]
     data["recipe"] = [str(x) for x in data.get("recipe") or []][:10]
     data["avoid"] = [str(x) for x in data.get("avoid") or []][:8]

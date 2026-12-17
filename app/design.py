@@ -522,7 +522,7 @@ def _scene(root: Path, scene_id: str) -> dict:
 
 def edit_text(root: Path, scene_id: str, i: int, text: str):
     if not text.strip():
-        raise ValueError("Text can't be empty — ask Claude in AI & review to remove something")
+        raise ValueError("Text can't be empty — ask AI in AI & review to remove something")
     path = root / _scene(root, scene_id)["src"]
     src = path.read_text(encoding="utf-8")
     new = set_text(src, i, text)

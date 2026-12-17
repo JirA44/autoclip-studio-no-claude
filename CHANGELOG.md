@@ -2,6 +2,12 @@
 
 What's new in each version of AutoClip Studio, newest first. Each version is also a [GitHub Release](https://github.com/openyard-cloud/autoclip-studio/releases), and the app tells you when a new one is out. To update, see [Updating](README.md#updating).
 
+## Fork — BYO AI (no Claude Agent SDK) — 2026-12-17
+
+- **Bring your own AI** via `AI_BASE_URL` / `AI_API_KEY` / `AI_MODEL` (OpenAI-compatible). `AI_MOCK=1` for offline smoke.
+- **Default engine is Quick** (ffmpeg). Claude Motion / HyperFrames agent paths are disabled.
+- Connections UI no longer requires Claude login; MasterCLI / Anthropic SDK not used.
+
 ## v0.1.0 — 2026-12-15
 
 The first numbered version. AutoClip Studio already turns a topic, a website or a GitHub repo into a finished short video with Claude. From now on every version is listed here, and the app tells you when a newer one is out.

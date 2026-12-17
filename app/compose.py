@@ -170,7 +170,7 @@ async def _run_in_chrome(page: Path, seconds: float) -> dict:
 
     exe = chrome()
     if not exe:
-        raise RuntimeError("Claude Motion's browser isn't installed yet — open Connections → Claude Motion")
+        raise RuntimeError("Score browser isn't available — set music auto to free/off in Connections (compose path disabled)")
     port = _free_port()
     profile = tempfile.mkdtemp(prefix="autoclip-compose-")
     proc = subprocess.Popen([str(exe), f"--remote-debugging-port={port}", f"--user-data-dir={profile}",
@@ -373,4 +373,4 @@ async def revise(pid: str, instruction: str, starts: list[float], total: float, 
             return code, tmp / "music.wav"
         error = r["error"]
     shutil.rmtree(tmp, ignore_errors=True)
-    raise RuntimeError(f"Claude's score didn't render: {error[:300]}")
+    raise RuntimeError(f"AI score didn't render: {error[:300]}")

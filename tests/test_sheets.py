@@ -353,15 +353,20 @@ def test_api_paste_map_check_and_make(tpl, api):
     assert client.post(f"/api/templates/{tid}/sheet/make", json={"rows": [0]}).status_code == 409
 
 
-def test_api_refuses_rows_with_errors_and_asks_for_claude_only_when_needed(tpl, api):
+def test_api_refuses_rows_with_errors_and_asks_for_claude_only_when_needed(tpl, api, monkeypatch):
     client, started = api
     tid = tpl["id"]
     client.post(f"/api/templates/{tid}/sheet/parse", data={"text": "Step,Tên món,Price\nStep 2,Rest,abc\n"})
     r = client.post(f"/api/templates/{tid}/sheet/make", json={})
     assert r.status_code == 400 and r.json()["detail"] == "Row 1, Price: Not a number"
+    # Fork: no Claude login — refuse when BYO AI is not configured (and mock is off).
+    monkeypatch.delenv("AI_MOCK", raising=False)
+    monkeypatch.delenv("AUTOCLIP_FORCE_MOCK", raising=False)
+    monkeypatch.delenv("AI_BASE_URL", raising=False)
     client.post(f"/api/templates/{tid}/sheet/parse", data={"text": "Step,Tên món,Price\nStep 2,Rest,4\n"})
     r = client.post(f"/api/templates/{tid}/sheet/make", json={})
-    assert r.status_code == 400 and "Connect Claude" in r.json()["detail"] and started == []
+    detail = r.json()["detail"]
+    assert r.status_code == 400 and ("Configure AI" in detail or "AI_BASE_URL" in detail) and started == []
 
 
 def test_api_csv_upload_and_columns(tpl, api):

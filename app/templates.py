@@ -93,7 +93,7 @@ def start(p: dict, name: str) -> dict:
     """Copy the video's project and register the template (status "analyzing"); [analyze] finishes it."""
     root = motion.project_root(p["id"])
     if not (root / "STORYBOARD.md").exists() or not (root / "index.html").exists():
-        raise ValueError("Only Claude Motion videos can become templates")
+        raise ValueError("Only Motion videos can become templates — Motion is disabled in this fork")
     if design.dirty(root):
         raise ValueError("Render or discard your Design changes first")
     video = Path(p.get("video_path") or "")
@@ -327,7 +327,7 @@ async def write_episode(t: dict, brief: str, project_id: str, notes: str = "", g
         if again is not None and len(_check_episode(t, again)) <= len(problems):
             data, problems = again, _check_episode(t, again)
     if any("missing" in p for p in problems):
-        raise RuntimeError("Claude's episode didn't fill every scene: " + "; ".join(problems[:4]))
+        raise RuntimeError("AI episode didn't fill every scene: " + "; ".join(problems[:4]))
     return data
 
 

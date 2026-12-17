@@ -231,7 +231,7 @@ def parse(data: dict, lines: list[dict]) -> tuple[dict, list[str]]:
         e = got.get(str(s["id"])) or {}
         narration = _clean(e.get("narration"), s["narration"]) if s["narration"].strip() else ""
         if s["narration"].strip() and not narration:
-            raise ValueError(f"Claude's translation has no narration for scene {k}")
+            raise ValueError(f"AI translation has no narration for scene {k}")
         texts = e.get("texts") if isinstance(e.get("texts"), dict) else {}
         if isinstance(e.get("texts"), list):
             texts = dict(enumerate(e["texts"]))

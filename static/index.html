@@ -962,9 +962,9 @@
             <h3><span x-t>Engine</span></h3>
             <div>
               <div class="engines" role="radiogroup" :aria-label="t('Engine')">
-                <button type="button" class="engine" role="radio" :aria-checked="String(form.engine==='motion')" :class="form.engine==='motion'&&'on'" @click="form.engine='motion'" :disabled="['node','ffmpeg'].includes(motionInfo.code)">
-                  <span class="radio"></span><span class="grow"><span class="t"><span x-t>Claude Motion</span><span class="time" x-t>10–20 min</span></span>
-                  <span class="d" x-t>Claude designs and animates every scene as code — kinetic type, diagrams, charts, transitions.</span></span></button>
+                <button type="button" class="engine" role="radio" :aria-checked="String(form.engine==='motion')" :class="form.engine==='motion'&&'on'" @click="form.engine='motion'" disabled title="Motion disabled in this fork">
+                  <span class="radio"></span><span class="grow"><span class="t"><span x-t>Motion (disabled)</span><span class="time" x-t>off</span></span>
+                  <span class="d" x-t>HyperFrames agent removed in this fork — use Quick (ffmpeg).</span></span></button>
                 <button type="button" class="engine" role="radio" :aria-checked="String(form.engine==='classic')" :class="form.engine==='classic'&&'on'" @click="form.engine='classic'">
                   <span class="radio"></span><span class="grow"><span class="t"><span x-t>Quick</span><span class="time" x-t>~1 min</span></span>
                   <span class="d" x-t>Voice-over with captions over stock clips or animated backgrounds, editable scene by scene.</span></span></button>
@@ -2426,7 +2426,7 @@
       <div class="card">
         <template x-if="usageInfo.source==='api_key'">
           <div class="card-head"><div class="grow"><h2><span x-t>Billing</span></h2>
-            <p><span x-t>Connected with an Anthropic API key: no plan limits apply. Every run is billed per token to your Claude Console account, so the costs below are what you pay.</span></p></div>
+            <p><span x-t>Connected to your AI endpoint: usage and billing follow your provider (Ollama local = free; cloud = your account).</span></p></div>
             <span class="chip"><span x-t>API key</span></span></div>
         </template>
         <template x-if="usageInfo.source!=='api_key'">
@@ -3166,8 +3166,8 @@
             <template x-if="signingIn()">
               <div class="stack">
                 <ol class="steps">
-                  <li><span x-t>Approve access on the Claude page that opened in a new tab.</span> <a :href="cl.login.url" target="_blank" rel="noopener" x-show="cl.login.url"><span x-t>Open it again ↗</span></a></li>
-                  <li><span x-t>Copy the code Claude shows and paste it here.</span></li>
+                  <li><span x-t>Claude login is removed in this fork — cancel and set AI_BASE_URL in .env instead.</span> <a :href="cl.login.url" target="_blank" rel="noopener" x-show="cl.login.url"><span x-t>Open it again ↗</span></a></li>
+                  <li><span x-t>Or set AI_MOCK=1 for offline smoke.</span></li>
                 </ol>
                 <div class="actions" style="flex-wrap:nowrap">
                   <input x-model="claudeCode" :placeholder="t('Paste the code')" @keydown.enter="claudeSubmitCode()" :disabled="cl.login.state!=='waiting_code'" autocomplete="off">
@@ -3203,8 +3203,8 @@
         <h3 class="chead" style="margin-top:0"><span x-t>Automatic music</span></h3>
         <p class="small muted" style="margin:0 0 8px"><span x-t>Music for videos set to Automatic, when the brand kit has none:</span></p>
         <div class="seg full" role="radiogroup" :aria-label="t('Automatic music')">
-          <template x-for="o in ['compose','free','elevenlabs','off']" :key="o"><button type="button" role="radio" :aria-checked="String((cfg.music?.auto || 'compose')===o)" :class="(cfg.music?.auto || 'compose')===o && 'on'" @click="setMusicAuto(o)" x-text="t({compose:'Claude composes it', free:'Library or free music', elevenlabs:'Generate with ElevenLabs', off:'No music'}[o])"></button></template></div>
-        <p class="hint" x-text="t({compose:'Claude writes an instrumental score for each video, timed to its scenes, and AutoClip renders it on this computer. Original, no licenses or credits; Claude Motion composes inside its run, Quick uses one small extra Claude call. Needs Claude Motion installed.', free:'A library track with the mood Claude names, else an instrumental track from Openverse (CC0 or CC BY, from Jamendo), added to the library with its credit in the caption. No key needed.', elevenlabs:'Makes a track of the right length (uses ElevenLabs credits); without a key it looks up a free one instead.', off:'Videos get music only from the brand kit or a track you pick.'}[cfg.music?.auto || 'compose'])"></p>
+          <template x-for="o in ['free','elevenlabs','off']" :key="o"><button type="button" role="radio" :aria-checked="String((cfg.music?.auto || 'free')===o)" :class="(cfg.music?.auto || 'free')===o && 'on'" @click="setMusicAuto(o)" x-text="t({free:'Library or free music', elevenlabs:'Generate with ElevenLabs', off:'No music'}[o])"></button></template></div>
+        <p class="hint" x-text="t({free:'A library track with the mood your AI names, else an instrumental track from Openverse (CC0 or CC BY). No key needed.', elevenlabs:'Makes a track of the right length (uses ElevenLabs credits); without a key it looks up a free one instead.', off:'Videos get music only from the brand kit or a track you pick.'}[cfg.music?.auto || 'free'])"></p>
         <h3 class="chead"><span x-t>Music library</span></h3>
         <template x-if="!musicList.length"><p class="small muted"><span x-t>No tracks yet. Add music you have the rights to, or generate it with ElevenLabs.</span></p></template>
         <div class="stack">
@@ -3598,7 +3598,7 @@ function app() {
     languages: ['English','Vietnamese','Spanish','Portuguese','French','German','Italian','Indonesian'],
     status: {}, cl: {}, cfg: { claude:{}, footage:{} },
     projects: [], voices: {}, ideas: [], autopilot: {}, autoForm: { niche:'' },
-    form: { topic:'', language:'English', format:'shorts', duration:45, voice_rate:1.0, style:'', voice:'', brand_id:null, context:[], engine:'motion', model:'', effort:'', github_repo:'', style_id:'', playbook_id:'', hook:'', music:'', sfx:true, plan:true, reference_id:'', make_template:false },
+    form: { topic:'', language:'English', format:'shorts', duration:45, voice_rate:1.0, style:'', voice:'', brand_id:null, context:[], engine:'classic', model:'', effort:'', github_repo:'', style_id:'', playbook_id:'', hook:'', music:'', sfx:true, plan:true, reference_id:'', make_template:false },
     models: { models: [], efforts: [], defaults: {} }, usageInfo: {}, usageDays: 30, plan: {}, planLoading: false, showTable: false, hoverDay: null,
     projUsage: {}, editModel: '', editEffort: '',
     mp: { open:false, key:'form', sub:false, pos:{}, up:false, left:false, narrow:false },
@@ -3868,7 +3868,8 @@ function app() {
         this.api('/api/settings').then(s => { if (s) this.cfg = s; }).catch(() => {})]);
       // Plan limits move while videos render: keep the Usage page current.
       setInterval(() => { if (this.route.page === 'usage' && !document.hidden && !this.planLoading) this.loadPlan(); }, 60000);
-      if (['node','ffmpeg'].includes(this.motionInfo.code)) this.form.engine = 'classic';
+      if (this.form.engine === 'motion') this.form.engine = 'classic';  // fork: never keep Motion as default
+      this.form.engine = 'classic';
       if (this.form.brand_id && !this.brandById(this.form.brand_id)) this.form.brand_id = null;
       // Remember the composer's choices for the next video (saved shortly after each change).
       this.$watch('form', () => { clearTimeout(this._composerT); this._composerT = setTimeout(() => this.saveComposer(), 500); });
@@ -4304,7 +4305,7 @@ function app() {
       this.form.reference_id = r.id;
       if (r.stats?.format) this.form.format = r.stats.format;
       if (r.analysis?.voice === 'none' && this.form.voice !== 'none') { this.refPrevVoice = this.form.voice; this.form.voice = 'none'; }
-      if (this.form.engine !== 'motion' && !['node','ffmpeg'].includes(this.motionInfo.code)) this.form.engine = 'motion';
+      // Motion disabled in this fork — keep Quick even when a reference is applied.
     },
     clearRef() {
       if (this.refPrevVoice !== null && this.form.voice === 'none') this.form.voice = this.refPrevVoice;
@@ -5672,13 +5673,13 @@ function app() {
       if (!this.claudeCode.trim() || this.cl.login?.state !== 'waiting_code') return;
       this.cl = { ...this.cl, login: { ...this.cl.login, state:'verifying' } };
       const r = await this.run(() => this.api('/api/claude/login/code', { method:'POST', body:{ code: this.claudeCode.trim() } }));
-      if (r?.state === 'done') { this.switching = false; this.claudeCode = ''; this.say('Claude connected'); }
+      if (r?.state === 'done') { this.switching = false; this.claudeCode = ''; this.say('AI connected'); }
       else this.cl = { ...this.cl, login: r || { state:'error', error:'Sign-in failed' } };
       this.loadConnections();
     },
     async claudeCancel() { await this.run(() => this.api('/api/claude/login/cancel', { method:'POST' })); this.cl = { ...this.cl, login: { state:'idle' } }; },
     async claudeSource(source) {
-      if (await this.run(() => this.api('/api/claude/source', { method:'POST', body:{ source } }), source ? 'Claude connected' : 'Claude disconnected')) { this.switching = false; this.plan = {}; this.loadConnections(); this.loadUsage(); }
+      if (await this.run(() => this.api('/api/claude/source', { method:'POST', body:{ source } }), source ? 'AI connected' : 'AI disconnected')) { this.switching = false; this.plan = {}; this.loadConnections(); this.loadUsage(); }
     },
     async useApiKey() {
       if (!this.apiKey.trim() || this.savingKey) return;

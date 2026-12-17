@@ -75,6 +75,8 @@ class InstallError(RuntimeError):
 
 
 def status() -> dict:
+    if MOTION_DISABLED:
+        return {"ok": False, "code": "disabled", "detail": MOTION_DISABLED_MSG}
     node = _node_version()
     if not node or not shutil.which("npx"):
         return {"ok": False, "code": "node", "detail": "Node.js 22+ is required — https://nodejs.org"}
@@ -128,9 +130,11 @@ async def install() -> dict:
     GitHub main, so pinning the CLI never pinned the skills, and main retired `faceless-explainer` and the domain skills
     it reads (heygen-com/hyperframes#5651), which broke every new install. AutoClip ships them from the pinned release.
     """
+    if MOTION_DISABLED:
+        raise RuntimeError(MOTION_DISABLED_MSG)
     async with _install_lock:
         st = status()
-        if st["code"] in ("node", "ffmpeg"):
+        if st["code"] in ("node", "ffmpeg", "disabled"):
             raise RuntimeError(st["detail"])
         if missing := missing_skills(SKILLS_SRC):
             raise InstallError("AutoClip is missing the HyperFrames skill “{skill}” (HyperFrames {version}) in its own "
