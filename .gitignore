@@ -1,0 +1,14 @@
+.venv/
+.env
+data/
+vendor/
+__pycache__/
+.wrangler/
+node_modules/
+
+# fork local
+.venv/
+data/
+__pycache__/
+*.pyc
+.pytest_cache/

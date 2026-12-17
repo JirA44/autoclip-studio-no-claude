@@ -1,0 +1,11 @@
+fastapi>=0.115
+uvicorn[standard]>=0.30
+httpx>=0.27
+python-dotenv>=1.0
+python-multipart>=0.0.9
+# FORK: no claude-agent-sdk / anthropic — texts via BYO OpenAI-compatible endpoint (AI_BASE_URL)
+edge-tts>=7.0
+imageio-ffmpeg>=0.5
+pillow>=10
+pypdf>=4
+yt-dlp[default]>=2026.8.19  # reference videos from links (TikTok, YouTube, Instagram, Facebook…)
