@@ -715,7 +715,7 @@
     <a class="nav" href="/connections" :class="route.page==='connections'&&'on'" @click.prevent="nav('/connections')"><svg class="i"><use href="#i-link"/></svg><span x-t>Connections</span>
       <span class="count" x-show="missingSetup().length" x-text="missingSetup().length"></span></a>
     <div class="side-foot">
-      <div class="row-s"><span class="dot" :class="status.claude?.ok?'ok':'err'"></span><span x-t>Claude</span></div>
+      <div class="row-s"><span class="dot" :class="status.claude?.ok?'ok':'err'"></span><span x-t>AI</span></div>
       <div class="row-s"><span class="dot" :class="status.footage?.ok&&'ok'"></span><span x-t>Stock footage</span></div>
       <div class="divider" style="margin:10px 0"></div>
       <div class="prefs">
@@ -1628,7 +1628,7 @@
                       <span x-text="rvPending() > 1 ? t('Apply {n} comments with Claude', {n: rvPending()}) : t('Apply with Claude')"></span></button>
                   </div>
                   <p class="hint" x-show="dirty"><span x-t>You have unsaved manual edits — save or discard them first.</span></p>
-                  <p class="hint" x-show="!status.claude?.ok"><span x-t>Connect Claude in Connections to use AI edits.</span></p>
+                  <p class="hint" x-show="!status.claude?.ok"><span x-t>Configure your AI in Connections (or .env) to use AI edits.</span></p>
                 </div>
 
                 <div class="card" style="margin-top:16px" x-effect="route.sub==='review' && cur?.video_path && musLoad(cur.id, cur.version)">
@@ -1710,7 +1710,7 @@
                     <div style="flex:1;min-width:0">
                       <label class="toggle" style="align-items:flex-start"><input type="checkbox" x-model="fm.relayout" :disabled="!status.claude?.ok" style="margin-top:2px">
                         <span x-text="t('Let Claude lay out the {n} scene(s) that don’t fit the new shape — one small Claude call per scene, {n} in all.', {n: fmRelayoutCount()})"></span></label>
-                      <p class="hint" style="color:inherit;opacity:.85" x-show="!status.claude?.ok"><span x-t>Connect Claude in Connections to use this.</span></p>
+                      <p class="hint" style="color:inherit;opacity:.85" x-show="!status.claude?.ok"><span x-t>Configure your AI in Connections (or .env) to use this.</span></p>
                       <p class="hint" style="color:inherit;opacity:.85" x-text="t(fm.relayout && status.claude?.ok ? 'Claude only moves and resizes things for the new shape; texts, animation and timing stay. A scene whose new layout fails the check stays fitted.' : 'Without Claude, those scenes are fitted whole into the frame — smaller, with their background around them.')"></p></div>
                   </div>
                   <div class="actions" style="margin-top:12px;align-items:center">
@@ -1752,7 +1752,7 @@
                         <div style="flex:1;min-width:0"><span x-text="t('Two small Claude calls ({model}): one translates the narration and the on-screen texts together, the other writes the title, caption and hashtags in {lang}.', {model: modelShort(dub.plan.model), lang: t(dub.language)})"></span>
                           <p class="hint" style="color:inherit;margin:4px 0 0" x-t>A line that runs longer than its scene is read a little faster, then the scene is held longer — no word is cut.</p></div>
                       </div>
-                      <p class="hint warn" x-show="!status.claude?.ok"><span x-t>Connect Claude in Connections to use this.</span></p>
+                      <p class="hint warn" x-show="!status.claude?.ok"><span x-t>Configure your AI in Connections (or .env) to use this.</span></p>
                       <div class="actions" style="margin-top:12px;align-items:center">
                         <button class="btn primary" @click="makeDub()" :disabled="!dub.language || isBusy(cur) || dub.busy || !status.claude?.ok"><span class="spin" x-show="dub.busy"></span><svg class="i" x-show="!dub.busy"><use href="#i-dub"/></svg>
                           <span x-text="dubLang()?.version ? t('Dub into {lang} again', {lang: t(dub.language)}) : t('Dub into {lang}', {lang: t(dub.language)})"></span></button>
@@ -1879,7 +1879,7 @@
             <div class="field"><label><span x-t>Language</span></label><select x-select x-model="ideaForm.language"><template x-for="l in languages"><option :value="l" x-text="t(l)" :selected="l===ideaForm.language"></option></template></select></div>
           </div>
           <div class="actions" style="margin-top:12px;justify-content:flex-end">
-            <span class="small muted" x-show="!status.claude?.ok"><span x-t>Connect Claude first</span></span>
+            <span class="small muted" x-show="!status.claude?.ok"><span x-t>Configure AI first</span></span>
             <button class="btn primary" @click="getIdeas()" :disabled="!ideaForm.niche.trim()"><span class="spin" x-show="thinking"></span><span x-text="thinking ? t('Thinking…') : t('Suggest ideas')"></span></button>
           </div>
         </fieldset>
@@ -2437,7 +2437,7 @@
               <span class="chip" x-show="plan.plan" x-text="t('{plan} plan', {plan: planName(plan.plan)})"></span>
               <button class="btn ghost icon" :title="t('Refresh')" :aria-label="t('Refresh')" @click="loadPlan(true)" :disabled="planLoading"><span class="spin" x-show="planLoading"></span><svg class="i" x-show="!planLoading"><use href="#i-retry"/></svg></button>
             </div>
-            <p class="small muted" x-show="!usageInfo.source"><span x-t>Connect Claude in Connections to see your plan limits.</span></p>
+            <p class="small muted" x-show="!usageInfo.source"><span x-t>Configure your AI endpoint to see usage for this fork.</span></p>
             <div class="notice err" x-show="plan.error" x-text="plan.error"></div>
             <p class="small muted" x-show="planLoading && !plan.limits"><span x-t>Asking Claude for your plan usage…</span></p>
             <p class="small muted" x-show="plan.applies && !plan.error && plan.limits && !plan.limits.length"><span x-t>Claude reported no plan limits for this account.</span></p>
@@ -2563,15 +2563,15 @@
 
     <!-- ===================================================== CONNECTIONS -->
     <section class="page" x-show="route.page==='connections'">
-      <div class="page-head"><div><h1><span x-t>Connections</span></h1><p class="sub"><span x-t>Only Claude is required. Everything else is optional.</span></p></div></div>
+      <div class="page-head"><div><h1><span x-t>Connections</span></h1><p class="sub"><span x-t>Bring your own AI (OpenAI-compatible / Ollama). Everything else is optional.</span></p></div></div>
 
       <div class="conns">
         <div class="ccol">
-          <h3 class="chead"><span x-t>Claude</span></h3>
+          <h3 class="chead"><span x-t>AI</span></h3>
           <div class="clist">
             <button type="button" class="crow" @click="openConn('claude')">
               <span class="ctile"><svg class="i"><use href="#i-star"/></svg></span>
-              <span class="grow"><span class="t"><span x-t>Claude</span></span><span class="d" x-text="connClaudeStatus()"></span></span>
+              <span class="grow"><span class="t"><span x-t>AI endpoint</span></span><span class="d" x-text="connClaudeStatus()"></span></span>
               <span class="dot" :class="{ok: cl.state==='connected', warn: cl.state==='expired', err: cl.state==='disconnected'}"></span><svg class="i chev"><use href="#i-right"/></svg>
             </button>
           </div>
@@ -2579,8 +2579,8 @@
           <div class="clist">
             <button type="button" class="crow" @click="openConn('motion')">
               <span class="ctile"><svg class="i"><use href="#i-layers"/></svg></span>
-              <span class="grow"><span class="t"><span x-t>Claude Motion</span></span><span class="d" x-text="motionInfo.ok ? t('Ready') + ' · ' + t(motionInfo.detail || '') : (motionInfo.installing ? t('Installing…') : t('Not installed — videos use the Quick engine'))"></span></span>
-              <span class="dot" :class="{ok: motionInfo.ok, warn: motionInfo.installing}"></span><svg class="i chev"><use href="#i-right"/></svg>
+              <span class="grow"><span class="t"><span x-t>Motion engine</span></span><span class="d" x-text="t('Disabled in this fork — use the Quick engine (ffmpeg)')"></span></span>
+              <span class="dot"></span><svg class="i chev"><use href="#i-right"/></svg>
             </button>
             <button type="button" class="crow" @click="openConn('voice')">
               <span class="ctile"><svg class="i"><use href="#i-play"/></svg></span>
@@ -3134,42 +3134,25 @@
                     <div class="d" x-text="sourceText(cl.current.source) + (cl.current.email && cl.current.detail.includes('·') ? t(' · ') + cl.current.detail.split('·').slice(1).join('·').trim() + t(' plan') : '')"></div></div>
                 </div>
                 <a class="small" href="/usage" @click.prevent="nav('/usage')" style="display:block;margin-top:10px" x-show="cl.current.source!=='api_key' && sessionLimit()" x-text="sessionLimit() ? t('Current session: {n}% used', {n: Math.round(sessionLimit().percent||0)}) + ' · ' + t('Resets {when}', {when: resetsIn(sessionLimit().resets_at)}) : ''"></a>
-                <div class="field" style="margin-top:14px"><label><span x-t>Connect with</span></label>
+                <div class="field" style="margin-top:14px"><label><span x-t>Bring your own AI</span></label>
+                  <p class="hint" style="margin:0 0 8px"><span x-t>Configured via AI_BASE_URL / AI_MODEL in .env. Optional bearer key below if your provider needs one.</span></p>
                   <div class="options">
-                    <div class="option" :class="cl.current.source==='app' && 'rec'">
-                      <div class="grow"><div class="t"><span x-t>Claude subscription, signed in here</span></div>
-                        <div class="d" x-text="cl.app?.ok ? cl.app.detail + ' · ' + t('plan limits apply') : t('Any Claude Pro, Max or Team account.')"></div></div>
-                      <span class="chip ok" x-show="cl.current.source==='app'"><span x-t>In use</span></span>
-                      <button class="btn sm" x-show="cl.current.source!=='app'" @click="cl.app?.ok ? claudeSource('app') : claudeLogin()" x-text="cl.app?.ok ? t('Use') : t('Sign in')"></button>
-                    </div>
-                    <div class="option" x-show="cl.system?.ok" :class="cl.current.source==='system' && 'rec'">
-                      <div class="grow"><div class="t"><span x-t>This computer's Claude Code login</span></div>
-                        <div class="d" x-text="(cl.system?.detail || '') + ' · ' + t('plan limits apply')"></div></div>
-                      <span class="chip ok" x-show="cl.current.source==='system'"><span x-t>In use</span></span>
-                      <button class="btn sm" x-show="cl.current.source!=='system'" @click="claudeSource('system')"><span x-t>Use</span></button>
-                    </div>
-                    <div class="option" :class="cl.current.source==='api_key' && 'rec'">
-                      <div class="grow"><div class="t"><span x-t>Anthropic API key</span></div>
-                        <div class="d" x-text="cl.api_key ? t('Key {hint} · billed per token, no plan limits', {hint: cl.api_key}) : t('Pay as you go from the Claude Console, no plan limits.')"></div>
+                    <div class="option" :class="(cl.current.source==='openai_compat' || cl.current.source==='api_key') && 'rec'">
+                      <div class="grow"><div class="t"><span x-t>OpenAI-compatible endpoint</span></div>
+                        <div class="d" x-text="cl.current.detail || t('Set AI_BASE_URL and AI_MODEL, then restart.')"></div>
                         <div class="actions" style="margin-top:8px;flex-wrap:nowrap" x-show="!cl.api_key || keyEdit">
-                          <input type="password" x-model="apiKey" placeholder="sk-ant-…" autocomplete="off" @keydown.enter="useApiKey()" :aria-label="t('Anthropic API key')">
-                          <button class="btn" @click="useApiKey()" :disabled="!apiKey.trim().startsWith('sk-') || savingKey"><span class="spin" x-show="savingKey"></span><span x-t>Check and use</span></button>
+                          <input type="password" x-model="apiKey" placeholder="sk-…" autocomplete="off" @keydown.enter="useApiKey()" :aria-label="t('API key')">
+                          <button class="btn" @click="useApiKey()" :disabled="!apiKey.trim() || savingKey"><span class="spin" x-show="savingKey"></span><span x-t>Check and use</span></button>
                           <button class="btn ghost" x-show="keyEdit" @click="keyEdit=false; apiKey=''"><span x-t>Cancel</span></button>
                         </div></div>
-                      <span class="chip ok" x-show="cl.current.source==='api_key'"><span x-t>In use</span></span>
-                      <button class="btn sm" x-show="cl.api_key && cl.current.source!=='api_key' && !keyEdit" @click="claudeSource('api_key')"><span x-t>Use</span></button>
+                      <span class="chip ok" x-show="cl.current.source==='openai_compat' || cl.current.source==='api_key'"><span x-t>In use</span></span>
                       <button class="btn ghost sm" x-show="cl.api_key && !keyEdit" @click="keyEdit=true"><span x-t>Replace</span></button>
                       <button class="btn ghost icon danger" x-show="cl.api_key && !keyEdit" :title="t('Remove the API key')" :aria-label="t('Remove the API key')" @click="removeApiKey()"><svg class="i"><use href="#i-trash"/></svg></button>
                     </div>
                   </div>
                 </div>
                 <div class="stack" style="margin-top:14px">
-                  <template x-for="task in [['script','Scripts, ideas & quick edits'],['motion','Claude Motion videos'],['designer','Claude Motion · designing each scene']]" :key="task[0]">
-                    <div class="actions" style="justify-content:space-between"><span x-text="t(task[1])"></span>
-                      <button type="button" class="mpchip" aria-haspopup="menu" :aria-expanded="String(mp.open && mp.key==='default:' + task[0])" @click="mpOpen('default:' + task[0], $el)"><span x-text="modelShort(mpModel('default:' + task[0]))"></span><span class="e" x-text="effortShort(mpEffort('default:' + task[0]))"></span><svg class="i"><use href="#i-down"/></svg></button>
-                    </div>
-                  </template>
-                  <p class="hint"><span x-t>Defaults for new videos and edits. You can pick another model and effort for any video.</span> <span x-t>Each Claude Motion scene is designed by its own sub-agent; Sonnet costs about half as much as Opus there.</span></p>
+                  <p class="hint"><span x-t>Text quality follows your model. Motion (HyperFrames agent) is disabled — use Quick (ffmpeg).</span></p>
                 </div>
                 <div class="grid-2" style="margin-top:4px">
                   <div class="actions" style="justify-content:flex-end;grid-column:1/-1">
@@ -3195,38 +3178,26 @@
               </div>
             </template>
 
-            <!-- chooser -->
+            <!-- chooser — BYO AI (no Claude Agent SDK login) -->
             <template x-if="cl.state && (cl.state!=='connected' || switching) && !signingIn()">
               <div class="stack">
-                <div class="notice" x-show="cl.state==='expired'"><svg class="i" style="margin-top:2px"><use href="#i-alert"/></svg><div><span x-t>The saved Claude connection no longer works. Choose how to connect again.</span></div></div>
+                <div class="notice"><svg class="i" style="margin-top:2px"><use href="#i-alert"/></svg><div><span x-t>This fork uses bring-your-own AI. Set AI_BASE_URL, AI_MODEL and optional AI_API_KEY in .env, then restart the app. Or set AI_MOCK=1 for offline smoke.</span></div></div>
                 <div class="notice err" x-show="cl.login?.state==='error'"><svg class="i" style="margin-top:2px"><use href="#i-alert"/></svg><div x-text="cl.login?.error"></div></div>
-                <div class="options">
-                  <div class="option rec">
-                    <div class="grow"><div class="t"><span x-t>Sign in with Claude</span></div><div class="d"><span x-t>Any Claude Pro, Max or Team account. Kept separate from your terminal login.</span></div></div>
-                    <button class="btn primary" @click="claudeLogin()" :disabled="cl.login?.state==='starting'"><span class="spin" x-show="cl.login?.state==='starting'"></span><span x-t>Sign in</span></button>
-                  </div>
-                  <div class="option" x-show="cl.system?.ok && !(cl.current?.source==='system' && cl.state==='connected')">
-                    <div class="grow"><div class="t"><span x-t>Use this computer's Claude Code login</span></div><div class="d" x-text="cl.system?.email || cl.system?.detail"></div></div>
-                    <button class="btn" @click="claudeSource('system')"><span x-t>Use</span></button>
-                  </div>
-                  <div class="option">
-                    <div class="grow"><div class="t"><span x-t>Anthropic API key</span></div><div class="d"><span x-t>Pay as you go from the Claude Console.</span></div>
-                      <div class="actions" style="margin-top:8px;flex-wrap:nowrap"><input type="password" x-model="apiKey" placeholder="sk-ant-…" autocomplete="off" @keydown.enter="useApiKey()">
-                        <button class="btn" @click="useApiKey()" :disabled="!apiKey.trim().startsWith('sk-') || savingKey"><span class="spin" x-show="savingKey"></span><span x-t>Use key</span></button></div></div>
-                  </div>
+                <div class="option">
+                  <div class="grow"><div class="t"><span x-t>Optional API key for your endpoint</span></div>
+                    <div class="d"><span x-t>Only if your provider needs a bearer token (not a Claude / Anthropic login).</span></div>
+                    <div class="actions" style="margin-top:8px;flex-wrap:nowrap"><input type="password" x-model="apiKey" placeholder="sk-…" autocomplete="off" @keydown.enter="useApiKey()">
+                      <button class="btn" @click="useApiKey()" :disabled="!apiKey.trim() || savingKey"><span class="spin" x-show="savingKey"></span><span x-t>Use key</span></button></div></div>
                 </div>
+                <p class="hint"><span x-t>Examples: Ollama http://127.0.0.1:11434/v1 · OpenAI https://api.openai.com/v1 · any OpenAI-compatible proxy.</span></p>
                 <button class="btn ghost sm" x-show="switching" @click="switching=false"><span x-t>Cancel</span></button>
               </div>
             </template>
-            <p class="hint" style="margin-top:12px"><span x-t>Personal use only: subscription usage through the Agent SDK draws from your plan's monthly Agent SDK credit. Don't share your login with others.</span></p>
+            <p class="hint" style="margin-top:12px"><span x-t>Claude Agent SDK and Claude login are removed in this fork.</span></p>
       </div>
       <div x-show="conn==='motion'">
-            <div class="small muted" x-text="t(motionInfo.detail || '')"></div>
-            <div class="notice err" x-show="motionInfo.install_error" style="margin-top:10px"><div x-text="motionInstallError()"></div></div>
-            <div class="actions" style="margin-top:10px" x-show="!motionInfo.ok && motionInfo.code==='install'">
-              <button class="btn primary" @click="installMotion()" :disabled="motionInfo.installing"><span class="spin" x-show="motionInfo.installing"></span><span x-text="motionInfo.installing ? t('Installing — a few minutes…') : t('Install')"></span></button>
-            </div>
-            <p class="hint" x-show="['node','ffmpeg'].includes(motionInfo.code)"><span x-t>Install it, then reload this page. Videos use the Quick engine until then.</span></p>
+            <div class="notice"><div><span x-t>Motion (HyperFrames agent) is disabled in this fork. Use the Quick engine (ffmpeg) for videos.</span></div></div>
+            <div class="small muted" style="margin-top:10px" x-text="t(motionInfo.detail || '')"></div>
       </div>
       <div x-show="conn==='audio'">
         <h3 class="chead" style="margin-top:0"><span x-t>Automatic music</span></h3>
@@ -3715,8 +3686,8 @@ function app() {
     toggle(arr, id) { const i = arr.indexOf(id); i < 0 ? arr.push(id) : arr.splice(i, 1); },
     initial(s) { return (s || '?').trim().charAt(0).toUpperCase(); },
 
-    missingSetup() { return this.status.claude && !this.status.claude.ok ? [this.t('connect Claude')] : []; },
-    sourceText(s) { return this.t({ app:'Signed in here', system:"This computer's Claude Code login", api_key:'Anthropic API key' }[s] || ''); },
+    missingSetup() { return this.status.claude && !this.status.claude.ok ? [this.t('configure AI (AI_BASE_URL / AI_MODEL)')] : []; },
+    sourceText(s) { return this.t({ app:'Signed in here', system:"This computer's login", api_key:'API key', openai_compat:'OpenAI-compatible endpoint' }[s] || s || ''); },
     voiceLabel(v) { if (v.provider === 'local') return `${v.label} · ${this.t('on this computer')}`; if (v.provider === 'elevenlabs') return [v.label, v.gender, v.accent].filter(Boolean).join(' · '); const n = v.name.split('-').slice(2).join('-').replace(/Neural$/, '').replace(/Multilingual$/, ' (multilingual)'); return `${n} · ${v.gender || ''} · ${v.locale}`; },
     isBusy(p) { return ['queued','scripting','designing','editing','rendering','publishing'].includes(p?.status); },
     isMotion(p) { return (p?.timeline?.engine || p?.request?.engine) === 'motion'; },
@@ -4078,8 +4049,8 @@ function app() {
     connInfo() {
       const k = this.conn;
       const info = {
-        claude: ['Claude', 'Writes scripts, ideas and edits through the Claude Agent SDK.'],
-        motion: ['Claude Motion', 'Claude animates each video as code with HyperFrames (open source). Runs on this computer.'],
+        claude: ['AI endpoint', 'Bring your own AI: set AI_BASE_URL, AI_MODEL and optional AI_API_KEY in .env (OpenAI-compatible / Ollama).'],
+        motion: ['Motion engine', 'Claude Motion / HyperFrames agent is disabled in this fork. Use the Quick engine (ffmpeg).'],
         voice: ['Voice-over', 'ElevenLabs gives natural voices in 70+ languages, including Vietnamese. Without a key, free Microsoft voices are used.'],
         audio: ['Music & sound effects', 'Background music and sound effects for your videos.'],
         footage: ['Stock footage', 'Real video clips behind each scene. Without a key, scenes use animated backgrounds in your brand colors.'],
@@ -4091,10 +4062,9 @@ function app() {
     connClaudeStatus() {
       const c = this.cl;
       if (c.state === 'connected') {
-        const s = this.sessionLimit();
-        return [c.current.email || c.current.detail, this.sourceText(c.current.source), c.current.source !== 'api_key' && s ? this.t('session {n}% used', {n: Math.round(s.percent || 0)}) : ''].filter(Boolean).join(' · ');
+        return [c.current.email || c.current.detail, this.sourceText(c.current.source)].filter(Boolean).join(' · ');
       }
-      return this.t({ expired:'Needs sign-in', disconnected:'Not connected · required to make videos' }[c.state] || 'Checking…');
+      return this.t({ expired:'Needs AI config', disconnected:'Set AI_BASE_URL + AI_MODEL in .env · required to make videos' }[c.state] || 'Checking…');
     },
     canCreate() { return !this.creating && (this.form.topic.trim().length >= 3 || !!this.form.github_repo) && !this.missingSetup().length; },
     composerChoices() { return Object.fromEntries(COMPOSER_KEYS.map(k => [k, this.form[k]])); },
@@ -5711,7 +5681,7 @@ function app() {
       if (await this.run(() => this.api('/api/claude/source', { method:'POST', body:{ source } }), source ? 'Claude connected' : 'Claude disconnected')) { this.switching = false; this.plan = {}; this.loadConnections(); this.loadUsage(); }
     },
     async useApiKey() {
-      if (!this.apiKey.trim().startsWith('sk-') || this.savingKey) return;
+      if (!this.apiKey.trim() || this.savingKey) return;
       this.savingKey = true;
       const ok = await this.run(() => this.api('/api/claude/api-key', { method:'POST', body:{ key: this.apiKey.trim() } }), 'API key checked and in use');
       this.savingKey = false;

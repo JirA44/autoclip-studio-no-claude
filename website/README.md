@@ -1,9 +1,7 @@
-# AutoClip Studio website
+# AutoClip Studio website (this fork)
 
-The landing page at https://autoclip-connect.thihodev.workers.dev — static files in `public/`, served by Cloudflare
-Workers (free plan).
+Static landing for the **BYO AI** fork. Not the upstream Cloudflare Workers site.
 
-- `public/index.html` + `site.css`: the page. Screenshots in `public/shots/`, the demo video in `public/media/`,
-  style posters in `public/styles/` (from `app/assets/styles/framejam`, MIT).
-- Deploy: `npx wrangler login` once, then `npx wrangler deploy` in this folder.
-- Preview: `npx wrangler dev` → http://localhost:8787
+- `public/index.html` + `site.css` — messaging aligned with bring-your-own AI / Quick engine
+- GitHub repo: https://github.com/JirA44/autoclip-studio-no-claude
+- Upstream credit: [openyard-cloud/autoclip-studio](https://github.com/openyard-cloud/autoclip-studio)
