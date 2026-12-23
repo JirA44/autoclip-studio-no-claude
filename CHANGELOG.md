@@ -6,7 +6,8 @@ What's new in each version of AutoClip Studio, newest first. Each version is als
 
 - **Bring your own AI** via `AI_BASE_URL` / `AI_API_KEY` / `AI_MODEL` (OpenAI-compatible). `AI_MOCK=1` for offline smoke.
 - **Default engine is Quick** (ffmpeg). Claude Motion / HyperFrames agent paths are disabled.
-- Connections UI no longer requires Claude login; MasterCLI / Anthropic SDK not used.
+- Connections UI no longer requires Claude login; Anthropic SDK not bundled.
+- BYO chat: if an Ollama thinking model leaves `content` empty, the client reads JSON from `reasoning`.
 
 ## v0.1.0 — 2026-12-15
 

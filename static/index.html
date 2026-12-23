@@ -750,7 +750,7 @@
     <section class="page" x-show="route.page==='studio'">
       <div class="page-head">
         <div><h1 x-text="ws() ? ws().name : t('Studio')"></h1>
-          <p class="sub" x-text="ws() ? (ws().website ? t('Videos in this project use {site} and its own context.', {site: ws().website}) : t('Videos in this project share its brand kit, instructions and context files.')) : t('Describe a video and Claude writes it, picks footage and renders it.')"></p></div>
+          <p class="sub" x-text="ws() ? (ws().website ? t('Videos in this project use {site} and its own context.', {site: ws().website}) : t('Videos in this project share its brand kit, instructions and context files.')) : t('Describe a video and your AI writes it, picks footage and renders it.')"></p></div>
         <button class="btn" x-show="ws()" @click="wsOpen=!wsOpen"><span x-text="wsOpen ? t('Hide project settings') : t('Project settings')"></span></button>
       </div>
 

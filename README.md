@@ -37,7 +37,7 @@ AI_MOCK=1 ./start.sh --no-browser
 |---|---|---|
 | `AI_BASE_URL` | `http://127.0.0.1:11434/v1` | Ollama, LM Studio, OpenAI, Groq, OpenRouter, custom HTTP… |
 | `AI_API_KEY` | *(optional locally)* | Bearer token when the provider requires it |
-| `AI_MODEL` | `llama3.2` / `gpt-4o-mini` / … | Model id |
+| `AI_MODEL` | `llama3.2` / `gpt-4o-mini` / … | Model id (prefer a non-thinking instruct model) |
 | `AI_MOCK=1` | | Offline smoke responses |
 
 Anthropic is **not** bundled. Pointing `AI_BASE_URL` at a third-party Anthropic-compatible proxy is your choice — this fork does not embed the Claude Agent SDK.

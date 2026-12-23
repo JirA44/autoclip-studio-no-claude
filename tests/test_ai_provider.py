@@ -48,6 +48,15 @@ def test_motion_disabled():
     assert "Quick" in st["detail"] or "disabled" in st["detail"].lower()
 
 
+def test_message_text_prefers_content():
+    assert ai._message_text({"content": "  PONG  ", "reasoning": "think"}) == "PONG"
+
+
+def test_message_text_falls_back_to_json_in_reasoning():
+    raw = ai._message_text({"content": "", "reasoning": 'Thinking...\n{"ok": true, "ping": "x"}\n'})
+    assert ai.extract_json(raw)["ping"] == "x"
+
+
 def test_motion_create_refuses():
     async def _run():
         with pytest.raises(RuntimeError, match="disabled|Quick"):

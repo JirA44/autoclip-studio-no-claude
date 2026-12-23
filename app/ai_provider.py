@@ -134,10 +134,28 @@ async def calc_text(system: str, prompt: str, *, kind: str = "script", timeout: 
             raise RuntimeError(f"AI HTTP {r.status_code}: {(r.text or '')[:400]}")
         data = r.json()
     try:
-        text = data["choices"][0]["message"]["content"]
+        message = data["choices"][0]["message"]
     except (KeyError, IndexError, TypeError) as e:
         raise RuntimeError(f"Unexpected AI response shape: {str(data)[:300]}") from e
-    return (text or "").strip()
+    return _message_text(message)
+
+
+def _message_text(message: dict[str, Any] | None) -> str:
+    """Ollama thinking models may leave content empty and put tokens in reasoning."""
+    if not isinstance(message, dict):
+        return ""
+    text = (message.get("content") or "").strip()
+    if text:
+        return text
+    for key in ("reasoning", "reasoning_content"):
+        alt = (message.get(key) or "").strip()
+        if not alt:
+            continue
+        start, end = alt.find("{"), alt.rfind("}")
+        if start != -1 and end > start:
+            return alt[start : end + 1]
+        return alt
+    return ""
 
 
 async def calc_json(system: str, prompt: str, *, kind: str = "script", timeout: int = 180) -> str:

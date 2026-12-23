@@ -41,7 +41,7 @@ set AI_MOCK=1
 |---|---|---|
 | `AI_BASE_URL` | `http://127.0.0.1:11434/v1` | Ollama, LM Studio, Groq, OpenRouter, OpenAI, proxy… |
 | `AI_API_KEY` | *(optionnel en local)* | Bearer token si le fournisseur l’exige |
-| `AI_MODEL` | `llama3.2` / `gpt-4o-mini` / … | Id modèle |
+| `AI_MODEL` | `llama3.2` / `gpt-4o-mini` / … | Id modèle (préférer un instruct sans thinking) |
 | `AI_MOCK=1` | | Smoke hors réseau |
 
 Anthropic n’est **pas** embarqué. Pointer `AI_BASE_URL` vers un proxy compatible
