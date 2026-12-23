@@ -1,15 +1,21 @@
-﻿# ACS — **BYO AI** fork of AutoClip Studio (no Claude Agent SDK)
+﻿# ACS — generative short studio (BYO AI)
 
-Fork of [openyard-cloud/autoclip-studio](https://github.com/openyard-cloud/autoclip-studio) that runs **without** Claude Agent SDK, Claude login, or Claude Motion.
+**ACS** turns a topic into an original short: script, voice-over, captions, MP4. It is a **generative studio**, not a clipper that cuts long videos into highlights.
+
+This repository is a fork of [OpenYard AutoClip Studio](https://github.com/openyard-cloud/autoclip-studio) (MIT). Credit stays with OpenYard. ACS is **not** the popular long-video clipper also nicknamed AutoClip (`zhouxiaoka/autoclip`, OpusClip-style). Do not treat this project as that clipper, and do not use its name for SEO.
+
+It runs **without** Claude Agent SDK, Claude login, or Claude Motion.
 
 **Bring your own AI** — any OpenAI-compatible endpoint (Ollama, LM Studio, OpenAI, Groq, OpenRouter, custom proxy). Default video engine is **Quick** (ffmpeg + edge-tts).
 
-| | This fork | Upstream OpenYard |
+| | ACS (this fork) | Upstream OpenYard |
 |---|---|---|
+| Job | Generative shorts from a topic | Same studio, Claude-backed |
 | Text / planning | Your endpoint via `AI_BASE_URL` | Claude Agent SDK |
 | Motion (HyperFrames agent) | **Disabled** | Claude Motion |
 | Default engine | **Quick** (ffmpeg) | Claude Motion |
 | Required setup | `.env` with AI endpoint | “Connect Claude” |
+| Collaboration | Local, single-user; share a brief / MP4 / layers ZIP | Same local model |
 
 ## Quick start
 
@@ -21,7 +27,7 @@ cp .env.example .env   # Windows: copy .env.example .env
 ./start.sh             # Windows: start.cmd
 ```
 
-UI: http://localhost:8000 (or `PORT` from `.env`, e.g. `8010`).
+UI: http://localhost:8000 (or `PORT` from `.env`, e.g. `8010`). Window title: **ACS — generative studio**.
 
 Windows desktop: `start-desktop.cmd` (or `start-desktop.vbs` / shortcut `ACS.lnk`) loads `.env`, opens the browser if ACS already answers HTTP 200, otherwise starts the server in the background, waits for HTTP 200, then opens the UI. Logs: `D:\Temp\acs-launch.log`. Claude is not required.
 
@@ -44,13 +50,24 @@ AI_MOCK=1 ./start.sh --no-browser
 
 Anthropic is **not** bundled. Pointing `AI_BASE_URL` at a third-party Anthropic-compatible proxy is your choice — this fork does not embed the Claude Agent SDK.
 
-French guide: **[README_FR.md](README_FR.md)**.
+French guide: **[README_FR.md](README_FR.md)**. Collaboration: **[docs/COLLAB.md](docs/COLLAB.md)**.
 
 ## What works
 
 - Studio UI: topic → plan (optional) → **Quick** short (voice, captions, stock or animated backgrounds)
 - Templates / sheets / brand kits / export / dubs where they only need the text layer + ffmpeg
+- Share a project as an **ACS share brief** (JSON) so another ACS can remake a similar short
 - Optional: ElevenLabs, Pixabay/Pexels, GitHub token (keys stay out of git)
+
+## Collaboration
+
+ACS is **local and single-user**. There is no live multi-user editing. Share:
+
+1. the **share brief** (`GET /api/projects/{id}/share`) — another ACS imports it with `POST /api/share/import`
+2. the **MP4**
+3. the **layers ZIP** (scenes, captions, SRT, audio) for an external editor
+
+Optional pipeline: **ACS generates** the short → an external clipper or editor may recut it. ACS does not clip long videos and does not bundle a clipper.
 
 ## What is removed or disabled
 
@@ -70,7 +87,10 @@ French guide: **[README_FR.md](README_FR.md)**.
  Quick engine (ffmpeg): voice-over + captions over clips or animated backgrounds  ~1 min
         │
         ▼
- review · edit · other formats · dub · export MP4 / layers
+ review · edit · other formats · dub · export MP4 / layers / share brief
+        │
+        ▼
+ optional: external editor or clipper (not bundled)
 ```
 
 ## Project layout (fork-relevant)
@@ -81,8 +101,9 @@ French guide: **[README_FR.md](README_FR.md)**.
 | `app/claude.py` | Upstream-compatible API surface → BYO backend |
 | `app/motion.py` | Motion stubs (disabled) |
 | `app/render.py` | Quick engine (ffmpeg) |
+| `app/share.py` | Share brief export / import (single-user collab) |
 | `.env.example` | `AI_BASE_URL` / `AI_API_KEY` / `AI_MODEL` |
 
 ## License
 
-MIT (upstream). Credit: fork of [OpenYard AutoClip Studio](https://github.com/openyard-cloud/autoclip-studio).
+MIT (upstream). Credit: fork of [OpenYard AutoClip Studio](https://github.com/openyard-cloud/autoclip-studio). ACS is a generative studio; it is not a long-video clipper.

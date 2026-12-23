@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ACS</title>
+<title>ACS — generative studio</title>
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" href="/favicon.png">
 <link rel="apple-touch-icon" href="/static/favicon.png">
@@ -753,7 +753,7 @@
     <section class="page" x-show="route.page==='studio'">
       <div class="page-head">
         <div><h1 x-text="ws() ? ws().name : t('Studio')"></h1>
-          <p class="sub" x-text="ws() ? (ws().website ? t('Videos in this project use {site} and its own context.', {site: ws().website}) : t('Videos in this project share its brand kit, instructions and context files.')) : t('Describe a video and your AI writes it, picks footage and renders it.')"></p></div>
+          <p class="sub" x-text="ws() ? (ws().website ? t('Videos in this project use {site} and its own context.', {site: ws().website}) : t('Videos in this project share its brand kit, instructions and context files.')) : t('ACS generative studio: describe a video and your AI writes it, picks footage and renders it. Not a long-video clipper.')"></p></div>
         <button class="btn" x-show="ws()" @click="wsOpen=!wsOpen"><span x-text="wsOpen ? t('Hide project settings') : t('Project settings')"></span></button>
       </div>
 
@@ -1670,7 +1670,9 @@
                       <span x-text="versions().length > 1 ? t('Download v{n}', {n: expVer()?.version}) : t('Download video')"></span></a>
                     <a class="btn" x-show="curCovers()" :href="curCovers() ? `/videos/${curCovers().items[curCovers().chosen || 0].file}` : null" download><svg class="i"><use href="#i-download"/></svg><span x-t>Download cover</span></a>
                     <button class="btn" x-show="canShareFiles()" @click="shareVideo()" :disabled="!cur.video_path || sharing"><span class="spin" x-show="sharing"></span><svg class="i" x-show="!sharing"><use href="#i-send"/></svg><span x-t>Share…</span></button>
+                    <a class="btn" x-show="cur.video_path" :href="`/api/projects/${cur.id}/share`" :download="`acs-${cur.id}-share.json`" :title="t('JSON brief another ACS can import. ACS is local and single-user.')"><svg class="i"><use href="#i-download"/></svg><span x-t>Share brief</span></a>
                   </div>
+                  <p class="hint" x-show="cur.video_path"><span x-t>ACS is local and single-user. Share the brief, the MP4 or the layers ZIP. Optional next step: recut in an external editor — ACS generates, it does not clip long videos.</span></p>
                   <div class="pubkit" style="margin-top:14px">
                     <div class="pubrow">
                       <span class="ctile"><svg class="i"><use href="#i-layers"/></svg></span>
@@ -1915,7 +1917,7 @@
       </nav>
       <!-- Gallery: templates bundled in the repo (examples/templates/), added by pull request -->
       <div x-show="route.sub==='gallery'">
-        <p class="small muted" style="margin:0 0 14px"><span x-t>Ready-made templates shared with AutoClip. Use one to make a series from a sheet in minutes; share yours with a pull request to examples/templates.</span></p>
+        <p class="small muted" style="margin:0 0 14px"><span x-t>Ready-made templates shared with ACS. Use one to make a series from a sheet in minutes; share yours with a pull request to examples/templates.</span></p>
         <template x-if="!gallery.loaded"><div class="tgrid"><template x-for="i in 3" :key="i"><div class="tcard skel"><div class="tthumb"></div><div class="tbody"><span class="sk" style="width:70%"></span></div></div></template></div></template>
         <div class="card empty" x-show="gallery.loaded && !gallery.list.length"><p><span x-t>No templates in the gallery yet.</span></p></div>
         <div class="ggrid">
@@ -2652,7 +2654,7 @@
   <div class="modal" x-show="disc.open" x-transition.opacity @click.self="!disc.loading && (disc.open=false)" @keydown.escape.window="disc.open && !disc.loading && (disc.open=false)">
     <div class="card wide planc discc">
       <h2><span x-t>Discover niches</span></h2>
-      <p class="muted small" style="margin-top:4px"><span x-t>Say what interests you. AutoClip searches YouTube for the channels that do best on it and reads their numbers; Claude picks out the directions that work and how a new channel can stand out — the format, never the content.</span></p>
+      <p class="muted small" style="margin-top:4px"><span x-t>Say what interests you. ACS searches YouTube for the channels that do best on it and reads their numbers; Claude picks out the directions that work and how a new channel can stand out — the format, never the content.</span></p>
       <div class="discbar">
         <input x-model="disc.interest" maxlength="300" :placeholder="t('e.g. personal finance, AI tools, history stories')" @keydown.enter="discover()" :disabled="disc.loading" :aria-label="t('Interest')">
         <button class="btn primary" @click="discover()" :disabled="disc.loading || disc.interest.trim().length < 2 || !status.claude?.ok"><span class="spin" x-show="disc.loading"></span><svg class="i" x-show="!disc.loading"><use href="#i-zoom"/></svg><span x-t>Discover</span></button>
@@ -2720,7 +2722,7 @@
               <label class="toggle small"><input type="checkbox" :value="pf" x-model="chan.platforms"><span x-text="pf"></span></label></template></div></div>
           <div class="field"><label><span x-t>Channels to learn from</span> <span class="muted"><span x-t>(optional)</span></span></label>
             <textarea rows="2" x-model="chan.links" :placeholder="t('Links of up to 3 YouTube or TikTok channels in the niche, one per line')"></textarea>
-            <p class="hint"><span x-t>AutoClip lists their latest videos and which did best (titles and views only, nothing is downloaded); Claude uses that to find what works and the gap your channel can fill.</span></p></div>
+            <p class="hint"><span x-t>ACS lists their latest videos and which did best (titles and views only, nothing is downloaded); Claude uses that to find what works and the gap your channel can fill.</span></p></div>
         </div>
       </template>
       <template x-if="chan.loading"><div class="stack" x-data="{ s: 0 }" x-init="const i = setInterval(() => { s++; if (!chan.loading) clearInterval(i) }, 1000)">
@@ -2950,7 +2952,7 @@
                         <option value="on-camera" x-t>Someone talks to the camera</option></select>
                       <textarea rows="2" :value="refView.analysis.music" @change="setRefSound(refView, { music: $event.target.value })" :placeholder="t('Music: mood and energy')" :aria-label="t('Music')"></textarea></div></template>
                   <p class="small" style="margin:0" x-show="refView.analysis.sound" x-text="refView.analysis.sound"></p>
-                  <p class="small muted" style="margin:0" x-show="!refView.analysis.voice"><span x-t>Studied before AutoClip listened to the sound and measured the motion.</span> <a href="#" @click.prevent="retryRef(refView)" x-t>Study it again</a></p></div>
+                  <p class="small muted" style="margin:0" x-show="!refView.analysis.voice"><span x-t>Studied before ACS listened to the sound and measured the motion.</span> <a href="#" @click.prevent="retryRef(refView)" x-t>Study it again</a></p></div>
                 <div class="field"><label><span x-t>How to make one</span></label><ul class="dlist small" style="margin:0"><template x-for="x in refView.analysis.recipe" :key="x"><li x-text="x"></li></template></ul></div>
                 <div class="field" x-show="refView.analysis.avoid?.length"><label><span x-t>Not copied</span></label><ul class="dlist small muted" style="margin:0"><template x-for="x in refView.analysis.avoid" :key="x"><li x-text="x"></li></template></ul></div>
               </div>
@@ -3015,7 +3017,7 @@
   <div class="modal" x-show="tplShare.open" x-transition.opacity @click.self="tplShare.open=false" @keydown.escape.window="tplShare.open && (tplShare.open=false)">
     <div class="card">
       <h2><span x-t>Export the template</span></h2>
-      <p class="muted" style="margin-top:6px"><span x-t>A .autoclip-template file with its design, the voice of its fixed scenes, its images and its sheet columns. Open it in AutoClip with Templates → Import, or share it in the gallery with a pull request. Your brand kit, music and videos aren't included.</span></p>
+      <p class="muted" style="margin-top:6px"><span x-t>A .autoclip-template file with its design, the voice of its fixed scenes, its images and its sheet columns. Open it in ACS with Templates → Import, or share it in the gallery with a pull request. Your brand kit, music and videos aren't included.</span></p>
       <div class="field" style="margin-top:12px"><label><span x-t>Licence</span></label>
         <select x-select x-model="tplShare.licence"><template x-for="l in ['CC BY 4.0', 'CC0 1.0', 'MIT', 'All rights reserved']" :key="l"><option :value="l" x-text="t(l)" :selected="l===tplShare.licence"></option></template></select></div>
       <div class="field"><label><span x-t>Credit</span></label><input x-model="tplShare.credit" maxlength="200" :placeholder="t('Your name or channel')"></div>
@@ -3233,7 +3235,7 @@
           </div>
           <p class="hint" x-show="status.voice?.provider!=='elevenlabs'"><span x-t>Needs an ElevenLabs key (Voice-over) on a plan that includes Eleven Music.</span></p></div>
         <h3 class="chead"><span x-t>Sound effects</span></h3>
-        <p class="small muted"><span x-t>Made by AutoClip (no licenses to worry about). Click to listen.</span></p>
+        <p class="small muted"><span x-t>Made by ACS (no licenses to worry about). Click to listen.</span></p>
         <div class="pickchips" style="margin-top:8px">
           <template x-for="s in sfxList" :key="s.name"><button type="button" class="pickchip" @click="playSfx(s)" :title="t(s.use)"><svg class="i"><use href="#i-play"/></svg><span x-text="s.name"></span></button></template>
         </div>
@@ -3274,7 +3276,7 @@
               <div class="stack">
                 <div class="notice err" x-show="lv.error"><div x-text="lv.error"></div></div>
                 <div class="actions"><button class="btn primary" @click="installLocalVoice()" :disabled="lv.installing"><span class="spin" x-show="lv.installing"></span><span x-text="lv.installing ? t(lv.step || 'Installing…') : t('Install (downloads about 8 GB once)')"></span></button></div>
-                <p class="hint"><span x-t>Python, PyTorch, F5-TTS and the model go into AutoClip's data folder; nothing else on this computer changes. It can take 15–30 minutes.</span></p>
+                <p class="hint"><span x-t>Python, PyTorch, F5-TTS and the model go into ACS's data folder; nothing else on this computer changes. It can take 15–30 minutes.</span></p>
               </div>
             </template>
             <template x-if="lv.installed">
@@ -3349,7 +3351,7 @@
           </div>
         </template>
         <div class="field"><label class="toggle"><input type="checkbox" :checked="upd.enabled" @change="setUpdateCheck($event.target.checked)"><span x-t>Tell me when a new version is out</span></label>
-          <p class="hint"><span x-t>Once a day at most, AutoClip asks GitHub for its latest release. Nothing about you or your videos is sent.</span></p></div>
+          <p class="hint"><span x-t>Once a day at most, ACS asks GitHub for its latest release. Nothing about you or your videos is sent.</span></p></div>
       </div>
     </div>
   </div>
@@ -3550,7 +3552,7 @@ function tr(key, vars) {
   return s;
 }
 
-const CHANGELOG_URL = 'https://github.com/openyard-cloud/autoclip-studio/blob/main/CHANGELOG.md';
+const CHANGELOG_URL = 'https://github.com/JirA44/autoclip-studio-no-claude/blob/main/CHANGELOG.md';
 const EDITOR_TABS = ['scenes', 'style', 'design', 'edit', 'review', 'export'];
 const ED_PAD = 44;  // timeline: left gutter for the track icons
 const KIND_NAMES = { fixed:'Fixed', fill:'Fill in', redraw:'Redraw' };
@@ -3670,7 +3672,7 @@ function app() {
     },
     setTitle() {
       const name = this.ws() ? null : { studio:'Studio', project:'Editor', ideas:'Ideas', autopilot:'Autopilot', connections:'Connections', brands:'Brand kits', brand:'Brand kit', usage:'Usage', templates:'Templates', template:'Template' }[this.route.page];
-      document.title = (name ? this.t(name) : this.ws().name) + ' · ACS';
+      document.title = (name ? this.t(name) : this.ws().name) + ' · ACS — generative studio';
     },
 
     // ------------------------------------------------ helpers
@@ -4059,7 +4061,7 @@ function app() {
         audio: ['Music & sound effects', 'Background music and sound effects for your videos.'],
         footage: ['Stock footage', 'Real video clips behind each scene. Without a key, scenes use animated backgrounds in your brand colors.'],
         github: ['GitHub', 'Pick repositories when creating videos and import brand kits from them. Public repositories work without connecting.'],
-        updates: ['Updates', 'The version of AutoClip you have, and whether a newer one is out.'],
+        updates: ['Updates', 'The version of ACS you have, and whether a newer one is out.'],
       }[k] || ['', ''];
       return { title: this.t(info[0]), desc: this.t(info[1]) };
     },
@@ -5333,7 +5335,7 @@ function app() {
     },
     updateHow() {  // fixed markup; only the release link comes from GitHub, and it's escaped
       const url = String(this.upd.latest?.url || CHANGELOG_URL).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-      return this.t('To update, stop AutoClip (Ctrl+C), run {pull} in its folder, then start it again with {start} (Windows: {cmd}).',
+      return this.t('To update, stop ACS (Ctrl+C), run {pull} in its folder, then start it again with {start} (Windows: {cmd}).',
         {pull: '<code>git pull</code>', start: '<code>./start.sh</code>', cmd: '<code>start.cmd</code>'})
         + ` <a href="${url}" target="_blank" rel="noopener">${this.t('Release notes')}</a>`;
     },

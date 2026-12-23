@@ -1,6 +1,12 @@
 # Changelog
 
-What's new in each version of AutoClip Studio, newest first. Each version is also a [GitHub Release](https://github.com/openyard-cloud/autoclip-studio/releases), and the app tells you when a new one is out. To update, see [Updating](README.md#updating).
+What's new in **ACS** (generative short studio), newest first. Fork of [OpenYard AutoClip Studio](https://github.com/openyard-cloud/autoclip-studio). ACS is not a long-video clipper. Releases: [JirA44/autoclip-studio-no-claude](https://github.com/JirA44/autoclip-studio-no-claude/releases). To update, see the README.
+
+## Fork — identity, share brief — 2026-12-23
+
+- Public name **ACS — generative studio** (window title, README, GitHub description). Credit: fork of OpenYard AutoClip Studio. Not the long-video clipper also nicknamed AutoClip.
+- Share brief JSON (`GET /api/projects/{id}/share`, `POST /api/share/import`) for single-user hand-off. See `docs/COLLAB.md`.
+- Update check looks at this fork’s GitHub releases, not upstream OpenYard.
 
 ## Fork — BYO AI (no Claude Agent SDK) — 2026-12-17
 

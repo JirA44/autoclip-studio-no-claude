@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ACS — BYO AI fork (no Claude Agent SDK)</title>
-<meta name="description" content="Fork of AutoClip Studio: bring your own OpenAI-compatible AI (Ollama, OpenAI, Groq…). Default engine is Quick (ffmpeg). Claude Agent SDK and Claude Motion are removed.">
+<title>ACS — generative short studio</title>
+<meta name="description" content="ACS is a generative short studio: topic to MP4 with your OpenAI-compatible AI. Fork of OpenYard AutoClip Studio. Not a long-video clipper.">
 <link rel="canonical" href="https://github.com/JirA44/autoclip-studio-no-claude">
 <meta name="robots" content="index, follow">
-<meta property="og:title" content="ACS — BYO AI fork">
-<meta property="og:description" content="Bring your own AI. Quick ffmpeg engine. No Claude Agent SDK, no Connect Claude required.">
+<meta property="og:title" content="ACS — generative short studio">
+<meta property="og:description" content="Topic to original short. Your AI, Quick ffmpeg engine. Fork of OpenYard AutoClip Studio. Not a clipper.">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#0a0b0e">
 <link rel="icon" href="/favicon.png">
@@ -29,8 +29,8 @@
 <section class="hero">
   <div class="wrap">
     <a class="pill rv" href="https://github.com/JirA44/autoclip-studio-no-claude" target="_blank" rel="noopener">Fork · BYO AI · MIT <span class="tag">View on GitHub →</span></a>
-    <h1 class="rv">Short videos,<br><span class="serif">your AI, Quick engine.</span></h1>
-    <p class="lead rv">Open-source studio that turns a topic into a finished short. This fork uses <b>your</b> OpenAI-compatible endpoint (Ollama, LM Studio, OpenAI, Groq, OpenRouter…) and the <b>Quick</b> ffmpeg engine by default. Claude Agent SDK, Claude login and Claude Motion are removed.</p>
+    <h1 class="rv">Generative shorts,<br><span class="serif">your AI, Quick engine.</span></h1>
+    <p class="lead rv">ACS turns a topic into an original short. Fork of OpenYard AutoClip Studio, with <b>your</b> OpenAI-compatible endpoint and the <b>Quick</b> ffmpeg engine. Not a long-video clipper. Claude Agent SDK, Claude login and Claude Motion are removed.</p>
     <div class="cta rv">
       <a class="btn primary" href="#install">Get started <svg><use href="#i-arrow"/></svg></a>
       <a class="btn ghost" href="https://github.com/JirA44/autoclip-studio-no-claude#readme" target="_blank" rel="noopener">Read the README</a>
@@ -69,7 +69,8 @@
       <details open><summary>Do I need Claude?</summary><p>No. This fork does not embed the Claude Agent SDK and does not require Claude login. Point <code>AI_BASE_URL</code> at any OpenAI-compatible API.</p></details>
       <details><summary>Which engine runs by default?</summary><p>Quick (ffmpeg + voice + captions). Claude Motion / HyperFrames agent is disabled.</p></details>
       <details><summary>Where do I set the model?</summary><p>In <code>.env</code>: <code>AI_BASE_URL</code>, <code>AI_MODEL</code>, and <code>AI_API_KEY</code> if your provider needs a key. See <code>.env.example</code>.</p></details>
-      <details><summary>Upstream credit?</summary><p>Fork of <a href="https://github.com/openyard-cloud/autoclip-studio" target="_blank" rel="noopener">openyard-cloud/autoclip-studio</a> (MIT).</p></details>
+      <details><summary>Upstream credit?</summary><p>Fork of <a href="https://github.com/openyard-cloud/autoclip-studio" target="_blank" rel="noopener">openyard-cloud/autoclip-studio</a> (MIT). ACS is a generative studio, not a long-video clipper.</p></details>
+      <details><summary>Can several people edit together?</summary><p>No live multi-user session. Share a JSON brief, the MP4, or the layers ZIP. See <code>docs/COLLAB.md</code>.</p></details>
     </div>
   </div>
 </section>

@@ -1,5 +1,5 @@
 @echo off
-rem Start ACS (AutoClip Studio fork) on Windows. Sets up .venv and installs
+rem Start ACS (generative short studio, OpenYard fork) on Windows. Sets up .venv and installs
 rem dependencies on the first run and whenever requirements.txt changes.
 setlocal
 cd /d "%~dp0"

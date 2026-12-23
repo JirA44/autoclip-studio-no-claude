@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field
 
 import edge_tts
 
-from . import activity, audio, brands, channels, claude, compose, context, covers, db, design, dub, editor, formats, leftovers, localvoice, playbooks, sheets, styles, motion, pipeline, references, render, settings, template_files, templates, tts, updates, usage
+from . import activity, audio, brands, channels, claude, compose, context, covers, db, design, dub, editor, formats, leftovers, localvoice, playbooks, sheets, styles, motion, pipeline, references, render, settings, share, template_files, templates, tts, updates, usage
 from .config import DATA_DIR, ROOT, VIDEOS_DIR
 
 logging.basicConfig(level=logging.INFO)
@@ -55,7 +55,7 @@ async def lifespan(app: FastAPI):
     claude.login_cancel()
 
 
-app = FastAPI(title="ACS", lifespan=lifespan)
+app = FastAPI(title="ACS — generative studio", lifespan=lifespan)
 
 
 def _context_in_use() -> set[str]:
@@ -1736,6 +1736,31 @@ async def create_project(body: ProjectIn):
     p = db.create_project(req, body.workspace_id)
     pipeline.start(p["id"])
     return p
+
+
+@app.get("/api/projects/{pid}/share")
+def export_share_brief(pid: str):
+    """JSON brief another ACS can import. No secrets, no local paths."""
+    data = share.brief(_project(pid))
+    payload = json.dumps(data, ensure_ascii=False, indent=2)
+    filename = f"acs-{pid}-share.json"
+    return Response(
+        content=payload,
+        media_type="application/json",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@app.post("/api/share/import")
+async def import_share_brief(body: dict = Body(...)):
+    """Start a new Quick video from an ACS share brief (single-user collab)."""
+    _require_setup()
+    try:
+        req = share.request_from_brief(body)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    fields = getattr(ProjectIn, "model_fields", None) or getattr(ProjectIn, "__fields__", {})
+    return await create_project(ProjectIn(**{k: v for k, v in req.items() if k in fields}))
 
 
 @app.get("/api/projects/{pid}")

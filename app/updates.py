@@ -15,7 +15,7 @@ import httpx
 from . import __version__, changelog, settings
 from .config import DATA_DIR
 
-REPO = "openyard-cloud/autoclip-studio"
+REPO = "JirA44/autoclip-studio-no-claude"
 API = f"https://api.github.com/repos/{REPO}/releases?per_page=20"
 RELEASES = f"https://github.com/{REPO}/releases"
 CACHE = DATA_DIR / "update-check.json"

@@ -70,11 +70,11 @@ def fcpxml(title: str, size: tuple[int, int], total: float, scenes: list[dict], 
 <!DOCTYPE fcpxml>
 <fcpxml version="1.10">
   <resources>
-    <format id="r1" name="AutoClip {w}x{h} {FPS}p" frameDuration="1/{FPS}s" width="{w}" height="{h}"/>
+    <format id="r1" name="ACS {w}x{h} {FPS}p" frameDuration="1/{FPS}s" width="{w}" height="{h}"/>
 {chr(10).join(assets)}
   </resources>
   <library>
-    <event name="AutoClip Studio">
+    <event name="ACS">
       <project name="{html.escape(title)}">
         <sequence format="r1" duration="{_t(total)}" tcStart="0s" tcFormat="NDF" audioLayout="stereo" audioRate="48k">
           <spine>
@@ -88,7 +88,7 @@ def fcpxml(title: str, size: tuple[int, int], total: float, scenes: list[dict], 
 '''
 
 
-README = """AutoClip Studio — layers of "{title}" (version {version})
+README = """ACS — layers of "{title}" (version {version})
 
 scenes/            each scene as its own clip, without captions. Put them in order on the main video track.
 captions.mov       captions{logo} on a transparent background (ProRes 4444 with alpha). Put it on the track above.

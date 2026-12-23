@@ -1,4 +1,4 @@
-# AutoClip Studio API
+# ACS API (generative short studio)
 
 The web UI uses this JSON API; you can script it too. Everything runs on the local server (default `http://127.0.0.1:8000`) with no authentication of its own — keep it local or put it behind your own auth.
 
@@ -47,6 +47,8 @@ The web UI uses this JSON API; you can script it too. Everything runs on the loc
 | Method | Path | |
 |---|---|---|
 | GET, DELETE | `/api/projects/{id}` | Read / delete completely (stops its job, removes every version, work files, Claude session logs and context files only it uses) |
+| GET | `/api/projects/{id}/share` | Share brief JSON (`acs-share`) another ACS can import — no secrets |
+| POST | `/api/share/import` | Start a new Quick video from a share brief |
 | POST | `/api/projects/{id}/retry` | Run a failed video again |
 | PUT | `/api/projects/{id}/timeline` | Save a manual edit and re-render |
 | POST | `/api/projects/{id}/ai-edit` | `{instruction, model?, effort?}` |
