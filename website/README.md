@@ -1,4 +1,4 @@
-# AutoClip Studio website (this fork)
+# ACS website (this fork)
 
 Static landing for the **BYO AI** fork. Not the upstream Cloudflare Workers site.
 

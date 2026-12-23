@@ -1,4 +1,4 @@
-# AutoClip Studio — fork **BYO AI** (sans Claude Agent SDK)
+# ACS — fork **BYO AI** d’AutoClip Studio (sans Claude Agent SDK)
 
 Fork de [openyard-cloud/autoclip-studio](https://github.com/openyard-cloud/autoclip-studio)
 pour tourner **sans** Claude Agent SDK, login Claude, ni Claude Motion.
@@ -24,7 +24,9 @@ REM éditer .env : AI_BASE_URL / AI_MODEL / AI_API_KEY
 start.cmd
 ```
 
-UI : http://localhost:8000
+UI : http://localhost:8000 (ou le `PORT` défini dans `.env`, ex. `8010`).
+
+Raccourci Bureau Windows : `ACS.lnk` (via `start-desktop.vbs`) lit `.env`, ouvre le navigateur si ACS répond déjà HTTP 200, sinon démarre le serveur en arrière-plan, attend HTTP 200, puis ouvre l’UI. Journaux : `D:\Temp\acs-launch.log`. Aucun login Claude.
 
 Smoke hors réseau :
 

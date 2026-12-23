@@ -1,4 +1,4 @@
-"""`python -m app [--no-browser]` — start AutoClip Studio and open it in the browser."""
+"""`python -m app [--no-browser]` — start ACS and open it in the browser."""
 import asyncio
 import logging
 import sys
@@ -35,5 +35,5 @@ if __name__ == "__main__":
     url = f"http://{'localhost' if HOST in ('127.0.0.1', '0.0.0.0') else HOST}:{PORT}"
     if "--no-browser" not in sys.argv:
         threading.Timer(1.5, lambda: webbrowser.open(url)).start()
-    print(f"AutoClip Studio → {url}   (press Ctrl+C to stop)")
+    print(f"ACS → {url}   (press Ctrl+C to stop)")
     Server(uvicorn.Config("app.main:app", host=HOST, port=PORT)).run()

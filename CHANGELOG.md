@@ -8,6 +8,8 @@ What's new in each version of AutoClip Studio, newest first. Each version is als
 - **Default engine is Quick** (ffmpeg). Claude Motion / HyperFrames agent paths are disabled.
 - Connections UI no longer requires Claude login; Anthropic SDK not bundled.
 - BYO chat: if an Ollama thinking model leaves `content` empty, the client reads JSON from `reasoning`.
+- Windows: `start-desktop.cmd` for a desktop shortcut — loads `.env`, reuses a running UI, otherwise calls `start.cmd`.
+- Windows desktop: wait for HTTP 200, start in the background, logs in `D:\Temp`. UI and shortcut branded **ACS**.
 
 ## v0.1.0 — 2026-12-15
 

@@ -3,7 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AutoClip Studio</title>
+<title>ACS</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/static/favicon.png">
 <script>try { const t = localStorage.getItem('autoclip.theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch {}</script>
 <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
 <style>
@@ -702,7 +705,7 @@
   <style x-text="brandFontCss()"></style>
   <!-- ======================================================= sidebar -->
   <aside class="side">
-    <div class="brand">Auto<span>Clip</span> Studio</div>
+    <div class="brand">A<span>CS</span></div>
     <a class="nav" href="/" :class="(route.page==='studio'||route.page==='project')&&'on'" @click.prevent="nav('/')"><svg class="i"><use href="#i-film"/></svg><span x-t>Studio</span></a>
     <a class="nav" href="/templates" :class="(route.page==='templates'||route.page==='template')&&'on'" @click.prevent="nav('/templates')"><svg class="i"><use href="#i-grid"/></svg><span x-t>Templates</span>
       <span class="count" x-show="templateList.length" x-text="templateList.length" style="background:var(--surface-2);color:var(--text-2)"></span></a>
@@ -2615,7 +2618,7 @@
           </div>
         </div>
       </div>
-      <p class="appver" x-show="upd.current">AutoClip Studio <span x-text="'v' + upd.current"></span> · <a :href="CHANGELOG_URL" target="_blank" rel="noopener"><span x-t>What's new</span></a></p>
+      <p class="appver" x-show="upd.current">ACS <span x-text="'v' + upd.current"></span> · <a :href="CHANGELOG_URL" target="_blank" rel="noopener"><span x-t>What's new</span></a></p>
     </section>
   </div>
 
@@ -3332,7 +3335,7 @@
       </div>
       <div x-show="conn==='updates'" class="stack">
         <div class="account"><span class="avatar lg"><svg class="i"><use href="#i-update"/></svg></span>
-          <div class="grow"><div class="t" x-text="'AutoClip Studio v' + upd.current"></div>
+          <div class="grow"><div class="t" x-text="'ACS v' + upd.current"></div>
             <div class="d small muted" x-text="updateStatus()"></div></div>
           <a class="btn sm" :href="CHANGELOG_URL" target="_blank" rel="noopener"><span x-t>What's new</span><svg class="i"><use href="#i-ext"/></svg></a></div>
         <template x-if="upd.update">
@@ -3667,7 +3670,7 @@ function app() {
     },
     setTitle() {
       const name = this.ws() ? null : { studio:'Studio', project:'Editor', ideas:'Ideas', autopilot:'Autopilot', connections:'Connections', brands:'Brand kits', brand:'Brand kit', usage:'Usage', templates:'Templates', template:'Template' }[this.route.page];
-      document.title = (name ? this.t(name) : this.ws().name) + ' · AutoClip Studio';
+      document.title = (name ? this.t(name) : this.ws().name) + ' · ACS';
     },
 
     // ------------------------------------------------ helpers

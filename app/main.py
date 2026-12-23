@@ -55,7 +55,7 @@ async def lifespan(app: FastAPI):
     claude.login_cancel()
 
 
-app = FastAPI(title="AutoClip Studio", lifespan=lifespan)
+app = FastAPI(title="ACS", lifespan=lifespan)
 
 
 def _context_in_use() -> set[str]:
@@ -2630,6 +2630,19 @@ async def voices(language: str = "English"):
 # ------------------------------------------------------------------ pages (client-side routes)
 
 INDEX = ROOT / "static" / "index.html"
+FAVICON_ICO = ROOT / "static" / "favicon.ico"
+FAVICON_PNG = ROOT / "static" / "favicon.png"
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon_ico():
+    path = FAVICON_ICO if FAVICON_ICO.exists() else FAVICON_PNG
+    return FileResponse(path)
+
+
+@app.get("/favicon.png", include_in_schema=False)
+def favicon_png():
+    return FileResponse(FAVICON_PNG)
 
 
 @app.get("/", include_in_schema=False)

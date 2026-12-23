@@ -1,6 +1,6 @@
 @echo off
-rem Start AutoClip Studio on Windows. Sets up .venv and installs dependencies
-rem on the first run and whenever requirements.txt changes.
+rem Start ACS (AutoClip Studio fork) on Windows. Sets up .venv and installs
+rem dependencies on the first run and whenever requirements.txt changes.
 setlocal
 cd /d "%~dp0"
 
