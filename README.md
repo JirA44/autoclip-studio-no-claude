@@ -55,6 +55,8 @@ French guide: **[README_FR.md](README_FR.md)**. Collaboration: **[docs/COLLAB.md
 ## What works
 
 - Studio UI: topic → plan (optional) → **Quick** short (voice, captions, stock or animated backgrounds)
+- The script must explain the topic. Off-topic shot lists are retried once, then the job fails (no MP4).
+- Without a stock key, Quick draws ACS fact cards on brand-coloured motion backgrounds (1080×1920).
 - Templates / sheets / brand kits / export / dubs where they only need the text layer + ffmpeg
 - Share a project as an **ACS share brief** (JSON) so another ACS can remake a similar short
 - Optional: ElevenLabs, Pixabay/Pexels, GitHub token (keys stay out of git)

@@ -64,7 +64,11 @@ CAPTION_PRESETS = {
     "none": None,
 }
 
-DEFAULT_CAPTIONS = {"preset": "bold", "position": 0.68, "color": "#FFFFFF", "highlight_color": "#FFE14D"}
+DEFAULT_CAPTIONS = {"preset": "bold", "position": 0.72, "color": "#FFFFFF", "highlight_color": "#F0C14A"}
+ACS_HIGHLIGHT = "#F0C14A"
+ACS_PALETTES = [
+    ("#2A1A08", "#C9891A"), ("#1A1208", "#8A5A12"), ("#3D2A0A", "#E0A825"), ("#14110C", "#F0C14A"),
+]
 
 
 def project_dir(pid: str) -> Path:
@@ -147,7 +151,7 @@ def motion_clip(index: int, brand: dict | None = None) -> dict:
         p = brand["colors"]["primary"]
         c0, c1 = [(_shade(p, 0.35), _shade(p, 0.85)), (_shade(p, 0.2), _shade(p, 0.6))][index % 2]
     else:
-        c0, c1 = MOTION_PALETTES[index % len(MOTION_PALETTES)]
+        c0, c1 = ACS_PALETTES[index % len(ACS_PALETTES)]
     return {"id": f"motion:{c0}{c1}:{index}", "provider": "motion", "colors": [c0, c1], "seed": index + 1}
 
 
@@ -349,11 +353,11 @@ def _ass_time(t: float) -> str:
 
 
 def build_ass(words: list, text: str, duration: float, size, captions: dict, font_family: str = FONT_NAME,
-              chapter: str = "", spaced: bool = True) -> str | None:
+              chapter: str = "", spaced: bool = True, card: str = "", badge: str = "") -> str | None:
     """Captions for one scene; `chapter` shows a chapter title card over its first seconds (long videos). `spaced`:
-    False for a language written without spaces (Thai, Japanese, Chinese)."""
+    False for a language written without spaces (Thai, Japanese, Chinese). `card` / `badge` are on-screen headlines."""
     preset = CAPTION_PRESETS.get(captions.get("preset", "bold"))
-    if not chapter and (not preset or not words):
+    if not chapter and not card and (not preset or not words):
         return None
     show_captions = bool(preset and words)
     preset = preset or CAPTION_PRESETS["bold"]
@@ -380,6 +384,11 @@ def build_ass(words: list, text: str, duration: float, size, captions: dict, fon
         # Chapter card: big title on the brand's accent, centered in the upper part of the frame.
         f"Style: Chapter,{font_family.replace(',', ' ')},{int(fs * 1.25)},{ink},{ink},{hl.replace('&H00', '&H10')},"
         f"&H00000000,-1,0,0,0,100,100,0,0,3,{max(8, int(fs * 0.35))},0,8,{int(w * 0.08)},{int(w * 0.08)},{int(h * 0.2)},1",
+        # Fact card: large readable type on a dark box, upper safe area of a 9:16 frame.
+        f"Style: Card,{font_family.replace(',', ' ')},{int(fs * 1.15)},&H00FFFFFF,&H00FFFFFF,&H00000000,"
+        f"&HAA140E08,-1,0,0,0,100,100,0,0,3,{max(10, int(fs * 0.28))},0,8,{int(w * 0.08)},{int(w * 0.08)},{int(h * 0.16)},1",
+        f"Style: Badge,{font_family.replace(',', ' ')},{int(fs * 0.55)},{hl},{hl},&H00000000,"
+        f"&H00000000,-1,0,0,0,100,100,2,0,1,{max(2, int(fs * 0.08))},0,8,{int(w * 0.08)},{int(w * 0.08)},{int(h * 0.10)},1",
         "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
     ]
 
@@ -390,6 +399,15 @@ def build_ass(words: list, text: str, duration: float, size, captions: dict, fon
     if chapter:
         lines.append(f"Dialogue: 1,{_ass_time(0)},{_ass_time(min(3.5, duration))},Chapter,,0,0,0,,"
                      f"{{\\fad(250,300)}}{esc(chapter) if preset['upper'] else chapter.replace('{', '(').replace('}', ')')}")
+    if badge:
+        safe_badge = badge.replace("\\", "").replace("{", "(").replace("}", ")")
+        lines.append(f"Dialogue: 2,{_ass_time(0)},{_ass_time(duration)},Badge,,0,0,0,,"
+                     f"{{\\fad(180,180)}}{safe_badge.upper()}")
+    if card:
+        safe_card = card.replace("\\", "").replace("{", "(").replace("}", ")")
+        shown_card = safe_card.upper() if preset["upper"] else safe_card
+        lines.append(f"Dialogue: 2,{_ass_time(0)},{_ass_time(duration)},Card,,0,0,0,,"
+                     f"{{\\fad(200,220)}}{shown_card}")
     # Without spaces there are no words in the text to take punctuation from: the spoken words stay as they are.
     sep = " " if spaced else ""
     shown = attach_punctuation(words, text) if spaced else words
@@ -445,13 +463,16 @@ def new_timeline(meta: dict, req: dict, brand: dict | None = None) -> dict:
         "captions": dict(DEFAULT_CAPTIONS),
         "scenes": [
             {"id": f"s{i + 1}", "text": s["text"].strip(), "search": s.get("search", ""),
+             "card": str(s.get("card") or "").strip()[:48],
+             "badge": str(s.get("badge") or "").strip()[:16],
              "clip": brands.clip_for_scene(brand, s.get("asset")), **({"chapter": s["chapter"]} if s.get("chapter") else {})}
             for i, s in enumerate(scenes) if s.get("text", "").strip()
         ],
     }
     apply_brand_style(tl, brand)
-    if not footage_status()["ok"] and not brand:
-        tl["captions"]["position"] = 0.5  # text-centric look on motion backgrounds
+    if not brand:
+        tl["captions"]["highlight_color"] = ACS_HIGHLIGHT
+        tl["captions"]["position"] = 0.74  # lower third: fact cards sit in the upper safe area
     return tl
 
 
@@ -534,6 +555,7 @@ async def _encode_scene(pid: str, scene: dict, clip_path: Path, voice_dur: float
     key = _hash("scene", str(clip_path), voice_dur, words, scene["text"], tl["captions"], tl["motion"], size,
                 scene.get("clip_start", 0), style["family"], style["fonts_dir"], logo,
                 scene["clip"].get("colors") if is_motion else None, layers, scene.get("chapter", ""),
+                scene.get("card", ""), scene.get("badge", ""),
                 *([focus] if focus else []))
     out = cache / f"scene_{key}.mp4"
     if out.exists():
@@ -541,7 +563,9 @@ async def _encode_scene(pid: str, scene: dict, clip_path: Path, voice_dur: float
     w, h = size
     vf = [f"scale={w}:{h}:force_original_aspect_ratio=increase"]
     if is_motion:
-        vf = ["noise=alls=5:allf=t", "vignette=angle=PI/5"]  # subtle grain keeps gradients from banding
+        # Grain plus a dark plate so type stays readable on animated brand colours (not empty gradients).
+        vf = ["noise=alls=5:allf=t", "vignette=angle=PI/5",
+              f"drawbox=x={int(w * 0.06)}:y={int(h * 0.12)}:w={int(w * 0.88)}:h={int(h * 0.22)}:color=0x140E08@0.62:t=fill"]
     elif focus:
         vf += crop_around(w, h, focus, voice_dur if tl.get("motion") else None)
     elif tl.get("motion"):
@@ -551,7 +575,8 @@ async def _encode_scene(pid: str, scene: dict, clip_path: Path, voice_dur: float
         vf += [f"crop={w}:{h}"]
     vf += ["fps=30", "setsar=1", "format=yuv420p"]
     ass = None if layers else build_ass(words, scene["text"], voice_dur, size, tl["captions"], style["family"],
-                                        scene.get("chapter", ""), tl.get("language") not in SPACELESS)
+                                        scene.get("chapter", ""), tl.get("language") not in SPACELESS,
+                                        scene.get("card", ""), scene.get("badge", ""))
     if ass:
         (cache / f"cap_{key}.ass").write_text(ass, encoding="utf-8")
         vf.append(f"ass=cap_{key}.ass:fontsdir={style['fonts_dir']}")

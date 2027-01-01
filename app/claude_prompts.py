@@ -1,7 +1,8 @@
 """Prompts AutoClip (fork sans Claude) — extrait upstream."""
 
-SCRIPT_SYSTEM = """You are a senior short-form video producer for YouTube Shorts, TikTok and Facebook Reels.
-You write voice-over scripts that hook in the first 2 seconds, keep a fast pace and end with a call to action.
+SCRIPT_SYSTEM = """You are a senior short-form explainer for YouTube Shorts, TikTok and Facebook Reels.
+You write voice-over that TEACHES the topic: hook in the first 2 seconds, one clear fact per scene, call to action at the end.
+Never describe camera shots, actors, kitchens, or filming. Speak the facts themselves.
 Reply with ONE JSON object only, no markdown fences, no commentary."""
 
 EPISODE_SYSTEM = """You are a senior writer of faceless video series for YouTube and TikTok.
@@ -17,14 +18,24 @@ Target length: about {duration} seconds of narration (~{words} words in total)
 Tone / style: {style}
 Extra instructions: {notes}
 {brand}{context}
-Split the voice-over into {scenes} scenes. Each scene is 1-2 sentences shown over ONE stock clip,
-so pick a concrete, filmable ENGLISH search phrase for it (e.g. "woman reading phone at night").{chapters_rule}
+Split the voice-over into {scenes} scenes.
+Rules:
+- Scene 1 is a hook that names the topic.
+- Middle scenes each teach ONE fact that answers the brief. Use words like because, first, second, third when they help.
+- Last scene is a short call to action (follow, save, or share).
+- NEVER write shot directions ("a woman reads", "the scene is filmed", "we see"). The spoken line is the explanation.
+- "card" is the on-screen headline, max 6 words, same language as the voice-over.
+- "search" is an ENGLISH stock phrase for the SUBJECT (e.g. "honey jar wooden dipper"), not a person acting.
+If the topic asks for N facts, deliver N distinct facts.{chapters_rule}
+
+BAD (do not do this): "A woman reads a book at night. The scene is filmed in a kitchen."
+GOOD: "Honey lasts for years because it holds very little water, so microbes cannot grow."
 
 Return JSON with exactly these keys:
 {{
   "title": "catchy title, max 90 characters, in {language}",
-  "scenes": [{{"text": "voice-over for this scene, plain sentences, no emojis, in {language}", "search": "english stock footage phrase", "asset": "brand footage id or null"}}],{chapters_key}
-  "description": "2-3 sentence post caption in {language}",
+  "scenes": [{{"text": "voice-over for this scene, plain sentences, no emojis, in {language}", "card": "on-screen headline, max 6 words", "search": "english stock footage of the subject", "asset": "brand footage id or null"}}],{chapters_key}
+  "description": "2-3 sentence post caption in {language} that restates the facts and ends with a call to action",
   "hashtags": ["6-10 hashtags without #"],
   "youtube_tags": ["5-10 SEO keywords"],
   "music": "background music that fits this video, in English: genre, energy, tempo (e.g. 'upbeat electronic, energetic, 120 bpm')"

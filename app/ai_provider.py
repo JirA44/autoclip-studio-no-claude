@@ -54,14 +54,25 @@ def status_text() -> str:
 
 def _mock_json(kind: str, prompt: str) -> str:
     if kind in ("script", "episode"):
+        topic = "the requested topic"
+        m = re.search(r"Topic:\s*(.+)", prompt or "")
+        if m:
+            topic = m.group(1).strip().split("\n")[0][:80]
         return json.dumps({
-            "title": "Smoke AutoClip (no Claude SDK)",
+            "title": f"Smoke: {topic}"[:90],
             "scenes": [
-                {"text": "Hook — bring your own AI.", "search": "city night lights", "asset": None},
-                {"text": "Quick engine uses ffmpeg locally.", "search": "laptop desk coding", "asset": None},
-                {"text": "Done — pluggable provider.", "search": "checkmark green screen", "asset": None},
+                {"text": f"Here is why {topic} matters, in one clear hook.", "card": topic[:40],
+                 "search": "honey jar close", "asset": None},
+                {"text": f"First fact: {topic} stays stable because the explanation is spoken, not filmed.",
+                 "card": "First fact", "search": "golden honey drip", "asset": None},
+                {"text": f"Second fact: {topic} is easier to remember when each scene teaches one idea.",
+                 "card": "Second fact", "search": "honeycomb texture", "asset": None},
+                {"text": f"Third fact: {topic} needs a closing proof, so the brief is fully answered.",
+                 "card": "Third fact", "search": "honey jar sealed", "asset": None},
+                {"text": "Save this and follow for the next fact.", "card": "Save and follow",
+                 "search": "checkmark gold", "asset": None},
             ],
-            "description": "Smoke video without Claude Agent SDK.",
+            "description": f"A short explainer about {topic}. Follow for more.",
             "hashtags": ["autoclip", "byoai", "smoke"],
             "youtube_tags": ["autoclip", "shorts"],
             "music": "calm electronic, soft, 100 bpm",

@@ -55,7 +55,7 @@ def test_build_ass_highlights_one_word_per_event():
     assert len(events) == 3  # bold preset: one event per spoken word
     assert "PlayResX: 1080" in ass and "PlayResY: 1920" in ass
     assert events[0].startswith("Dialogue: 0,0:00:00.00,0:00:00.30,Default")
-    assert "{\\c&H004DE1FF}SLEEP{\\c&H00FFFFFF} RESETS YOUR" in events[0]
+    assert "{\\c&H004AC1F0}SLEEP{\\c&H00FFFFFF} RESETS YOUR" in events[0]
 
 
 def test_build_ass_sizes_captions_to_the_format():

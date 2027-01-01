@@ -59,6 +59,8 @@ English README: **[README.md](README.md)**. Collaboration : **[docs/COLLAB.md](d
 ## Ce qui marche
 
 - UI Studio : sujet → plan (optionnel) → short **Quick** (voix, sous-titres, stock ou fonds animés)
+- Le script doit expliquer le sujet. Une liste de plans hors sujet est relancée une fois, puis le job échoue (pas de MP4).
+- Sans clé stock, Quick affiche des cartes factuelles ACS sur fonds animés aux couleurs miel (1080×1920).
 - Templates / feuilles / brand kits / export / dubs quand seul le texte + ffmpeg suffisent
 - Partage d’un **brief ACS** (JSON) pour qu’un autre ACS refasse un short proche
 - Optionnel : ElevenLabs, Pixabay/Pexels, token GitHub (clés hors Git)

@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 
 from . import ai_provider as ai
-from . import settings, usage
+from . import script_guard, settings, usage
 from .claude_prompts import *  # noqa: F401,F403
 from .config import DATA_DIR
 
@@ -69,9 +69,11 @@ async def write_script(topic: str, language: str, duration: int, style: str, not
     words = int(duration * 2.5)
     long = duration >= LONG_VIDEO
     scenes = max(8, min(150, round(duration / 8))) if long else max(3, min(12, round(duration / 5)))
+    fact_n = script_guard.FACT_N.search(topic or "")
+    if fact_n and not long:
+        scenes = max(scenes, min(12, int(fact_n.group(1)) + 2))  # hook + N facts + CTA
     chapters = max(3, min(12, round(duration / 120)))
-    data = await ask_json(
-        SCRIPT_PROMPT.format(
+    prompt = SCRIPT_PROMPT.format(
             kind=("video series episode" if episode else "video") if long else ("short video series episode" if episode else "short video"),
             chapters_rule=(f"\nGroup the scenes into {chapters} chapters that build on each other, each with a short title "
                            f"(the first one can be the opening)." if long else ""),
@@ -81,19 +83,47 @@ async def write_script(topic: str, language: str, duration: int, style: str, not
             style=style or "engaging, informative", notes=notes or "none",
             brand=f"\n{brand_context}\n" if brand_context else "",
             context=f"\n{source}\n" if source else "",
-        ),
-        EPISODE_SYSTEM if episode else SCRIPT_SYSTEM, kind="script", project_id=project_id, model=model, effort=effort,
-    )
-    if not data.get("title") or not data.get("scenes"):
-        raise ValueError("AI response is missing title or scenes")
-    for c in data.get("chapters") or []:
-        try:
-            n = int(c["first_scene"]) - 1
-        except (KeyError, TypeError, ValueError):
-            continue
-        if 0 <= n < len(data["scenes"]) and str(c.get("title") or "").strip():
-            data["scenes"][n]["chapter"] = str(c["title"]).strip()[:60]
-    data["script"] = " ".join(sc["text"] for sc in data["scenes"])
+        )
+    system = EPISODE_SYSTEM if episode else SCRIPT_SYSTEM
+
+    def _normalize(data: dict) -> dict:
+        if not data.get("title") or not data.get("scenes"):
+            raise ValueError("AI response is missing title or scenes")
+        for c in data.get("chapters") or []:
+            try:
+                n = int(c["first_scene"]) - 1
+            except (KeyError, TypeError, ValueError):
+                continue
+            if 0 <= n < len(data["scenes"]) and str(c.get("title") or "").strip():
+                data["scenes"][n]["chapter"] = str(c["title"]).strip()[:60]
+        data["script"] = " ".join(sc["text"] for sc in data["scenes"])
+        return script_guard.fill_cards(data)
+
+    data = _normalize(await ask_json(
+        prompt, system, kind="script", project_id=project_id, model=model, effort=effort,
+    ))
+    ok, reasons = script_guard.check_coverage(data, topic, language)
+    if ok:
+        return data
+    data = _normalize(await ask_json(
+        script_guard.repair_prompt(topic, language, reasons, data),
+        system, kind="script", project_id=project_id, model=model, effort=effort,
+    ))
+    ok, reasons = script_guard.check_coverage(data, topic, language)
+    if not ok and reasons == ["missing call to action"]:
+        last = data["scenes"][-1]
+        cta = "Save this and follow for more."
+        last["text"] = (str(last.get("text") or "").rstrip() + " " + cta).strip()
+        last["card"] = "Save and follow"
+        last["badge"] = "CTA"
+        data["script"] = " ".join(sc["text"] for sc in data["scenes"])
+        ok, reasons = script_guard.check_coverage(data, topic, language)
+    if not ok:
+        excerpt = (data.get("script") or "")[:240]
+        raise script_guard.ScriptCoverageError(
+            "Script does not cover the brief after one retry: " + "; ".join(reasons)
+            + (f" | script: {excerpt}" if excerpt else "")
+        )
     return data
 
 

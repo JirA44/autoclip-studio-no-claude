@@ -2,6 +2,13 @@
 
 What's new in **ACS** (generative short studio), newest first. Fork of [OpenYard AutoClip Studio](https://github.com/openyard-cloud/autoclip-studio). ACS is not a long-video clipper. Releases: [JirA44/autoclip-studio-no-claude](https://github.com/JirA44/autoclip-studio-no-claude/releases). To update, see the README.
 
+## Fork — explainer scripts and fact cards — 2027-01-01
+
+- Quick scripts must **explain the topic**. Shot lists (“a woman reads…”) are rejected.
+- If the first script misses the brief, ACS retries once, then stops. No MP4 is written for an off-topic script.
+- Without stock footage, scenes use ACS honey colours plus a readable fact card (headline + badge) at 1080×1920.
+- Stock clips still apply when a Pixabay/Pexels key is set.
+
 ## Fork — identity, share brief — 2026-12-23
 
 - Public name **ACS — generative studio** (window title, README, GitHub description). Credit: fork of OpenYard AutoClip Studio. Not the long-video clipper also nicknamed AutoClip.
