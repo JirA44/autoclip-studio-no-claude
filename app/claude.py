@@ -55,7 +55,15 @@ async def ask_json(prompt: str, system: str = SCRIPT_SYSTEM, *, kind: str = "scr
     meter = usage.Meter(kind, project_id, model, effort)
     try:
         raw = await ai.calc_json(system, prompt, kind=kind)
-        data = _extract_json(raw)
+        try:
+            data = _extract_json(raw)
+        except (ValueError, json.JSONDecodeError):
+            raw = await ai.calc_json(
+                system,
+                prompt + "\n\nReturn ONE valid JSON object only. Escape quotes inside strings. No trailing commas.",
+                kind=kind,
+            )
+            data = _extract_json(raw)
     except Exception:
         meter.save(ok=False)
         raise
@@ -66,7 +74,7 @@ async def ask_json(prompt: str, system: str = SCRIPT_SYSTEM, *, kind: str = "scr
 async def write_script(topic: str, language: str, duration: int, style: str, notes: str, brand_context: str = "",
                        source: str = "", project_id: str | None = None, model: str | None = None,
                        effort: str | None = None, episode: bool = False) -> dict:
-    words = int(duration * 2.5)
+    words = int(duration * 2.6)
     long = duration >= LONG_VIDEO
     scenes = max(8, min(150, round(duration / 8))) if long else max(3, min(12, round(duration / 5)))
     fact_n = script_guard.FACT_N.search(topic or "")
@@ -99,17 +107,27 @@ async def write_script(topic: str, language: str, duration: int, style: str, not
         data["script"] = " ".join(sc["text"] for sc in data["scenes"])
         return script_guard.fill_cards(data)
 
-    data = _normalize(await ask_json(
-        prompt, system, kind="script", project_id=project_id, model=model, effort=effort,
-    ))
-    ok, reasons = script_guard.check_coverage(data, topic, language)
+    try:
+        data = _normalize(await ask_json(
+            prompt, system, kind="script", project_id=project_id, model=model, effort=effort,
+        ))
+    except Exception as e:
+        if "Timeout" not in type(e).__name__ and "Timeout" not in str(e):
+            raise
+        data = _normalize(script_guard.seed_script(topic, language, duration))
+    ok, reasons = script_guard.check_coverage(data, topic, language, duration=duration)
     if ok:
         return data
-    data = _normalize(await ask_json(
-        script_guard.repair_prompt(topic, language, reasons, data),
-        system, kind="script", project_id=project_id, model=model, effort=effort,
-    ))
-    ok, reasons = script_guard.check_coverage(data, topic, language)
+    try:
+        data = _normalize(await ask_json(
+            script_guard.repair_prompt(topic, language, reasons, data),
+            system, kind="script", project_id=project_id, model=model, effort=effort,
+        ))
+    except Exception as e:
+        if "Timeout" not in type(e).__name__ and "Timeout" not in str(e):
+            raise
+        data = _normalize(script_guard.seed_script(topic, language, duration))
+    ok, reasons = script_guard.check_coverage(data, topic, language, duration=duration)
     if not ok and reasons == ["missing call to action"]:
         last = data["scenes"][-1]
         cta = "Save this and follow for more."
@@ -117,7 +135,10 @@ async def write_script(topic: str, language: str, duration: int, style: str, not
         last["card"] = "Save and follow"
         last["badge"] = "CTA"
         data["script"] = " ".join(sc["text"] for sc in data["scenes"])
-        ok, reasons = script_guard.check_coverage(data, topic, language)
+        ok, reasons = script_guard.check_coverage(data, topic, language, duration=duration)
+    if not ok:
+        data = _normalize(script_guard.local_repair(data, topic, duration))
+        ok, reasons = script_guard.check_coverage(data, topic, language, duration=duration)
     if not ok:
         excerpt = (data.get("script") or "")[:240]
         raise script_guard.ScriptCoverageError(

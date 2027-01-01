@@ -20,7 +20,7 @@ import edge_tts
 import httpx
 import imageio_ffmpeg
 
-from . import activity, brands, settings, tts
+from . import activity, brands, duration as duration_fit, settings, tts
 from .config import DATA_DIR, FONT_PATH
 
 log = logging.getLogger("render")
@@ -64,10 +64,11 @@ CAPTION_PRESETS = {
     "none": None,
 }
 
-DEFAULT_CAPTIONS = {"preset": "bold", "position": 0.72, "color": "#FFFFFF", "highlight_color": "#F0C14A"}
+DEFAULT_CAPTIONS = {"preset": "bold", "position": 0.62, "color": "#FFFFFF", "highlight_color": "#F0C14A"}
 ACS_HIGHLIGHT = "#F0C14A"
 ACS_PALETTES = [
-    ("#2A1A08", "#C9891A"), ("#1A1208", "#8A5A12"), ("#3D2A0A", "#E0A825"), ("#14110C", "#F0C14A"),
+    ("#1A1008", "#C9891A"), ("#120C08", "#8A5A12"), ("#2A1608", "#E0A825"), ("#0E0C0A", "#F0C14A"),
+    ("#1C1206", "#D4762C"), ("#14100C", "#E8B84A"),
 ]
 
 
@@ -335,6 +336,11 @@ def caption_chunks(words: list, scene_end: float, max_words=3, max_chars=18) -> 
             cur = []
     if cur:
         groups.append(cur)
+    # Avoid a leftover short caption ("SECOND,") sitting alone on the last beat.
+    if len(groups) >= 2 and len(groups[-1]) == 1 and len(groups[-2]) < max_words:
+        last = str(groups[-1][0][2] if groups[-1] else "")
+        if len(last) <= 8:
+            groups[-2].extend(groups.pop())
     out = []
     for i, g in enumerate(groups):
         end = groups[i + 1][0][0] if i + 1 < len(groups) else scene_end
@@ -353,7 +359,8 @@ def _ass_time(t: float) -> str:
 
 
 def build_ass(words: list, text: str, duration: float, size, captions: dict, font_family: str = FONT_NAME,
-              chapter: str = "", spaced: bool = True, card: str = "", badge: str = "") -> str | None:
+              chapter: str = "", spaced: bool = True, card: str = "", badge: str = "",
+              card_sub: str = "", meta: str = "") -> str | None:
     """Captions for one scene; `chapter` shows a chapter title card over its first seconds (long videos). `spaced`:
     False for a language written without spaces (Thai, Japanese, Chinese). `card` / `badge` are on-screen headlines."""
     preset = CAPTION_PRESETS.get(captions.get("preset", "bold"))
@@ -362,16 +369,26 @@ def build_ass(words: list, text: str, duration: float, size, captions: dict, fon
     show_captions = bool(preset and words)
     preset = preset or CAPTION_PRESETS["bold"]
     w, h = size
+    vertical = h > w
     fs = int(min(w, h) * preset["scale"])
     outline = max(1, int(fs * preset["outline"]))
-    margin_v = int(h * (1 - float(captions.get("position", 0.68))))
+    # Vertical feeds cover ~22% at the bottom: keep captions above that band.
+    cap_pos = float(captions.get("position", 0.62 if vertical else 0.78))
+    if vertical:
+        cap_pos = min(cap_pos, 0.66)
+    margin_v = int(h * (1 - cap_pos))
+    if vertical:
+        margin_v = max(margin_v, int(h * VERTICAL_SAFE["bottom"]))
     color = _ass_color(captions.get("color", "#FFFFFF"))
     hl = _ass_color(captions.get("highlight_color", "#FFE14D"))
-    border_style, back = (3, "&H66000000") if preset["box"] else (1, "&H80000000")
+    border_style, back = (3, "&H99000000") if preset["box"] else (1, "&H80000000")
     accent = captions.get("highlight_color", "#FFE14D").lstrip("#")
     bright = len(accent) == 6 and sum(int(accent[i:i + 2], 16) * k for i, k in ((0, .299), (2, .587), (4, .114))) > 150
     ink = "&H00141414" if bright else "&H00FFFFFF"  # chapter title readable on the accent box
-    out_color = "&H66000000" if preset["box"] else "&H00000000"
+    out_color = "&H00000000"
+    right_m = int(w * (VERTICAL_SAFE["right"] if vertical else 0.07))
+    left_m = int(w * 0.08)
+    top_safe = int(h * (VERTICAL_SAFE["top"] + 0.02)) if vertical else int(h * 0.08)
     lines = [
         "[Script Info]", "ScriptType: v4.00+", f"PlayResX: {w}", f"PlayResY: {h}", "WrapStyle: 0",
         "ScaledBorderAndShadow: yes", "",
@@ -380,15 +397,19 @@ def build_ass(words: list, text: str, duration: float, size, captions: dict, fon
         "Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, "
         "MarginR, MarginV, Encoding",
         f"Style: Default,{font_family.replace(',', ' ')},{fs},{color},{color},{out_color},{back},-1,0,0,0,100,100,0,0,"
-        f"{border_style},{outline},0,2,{int(w * 0.07)},{int(w * (0.14 if h > w else 0.07))},{margin_v},1",
+        f"3,{max(8, outline)},0,2,{left_m},{right_m},{margin_v},1",
         # Chapter card: big title on the brand's accent, centered in the upper part of the frame.
         f"Style: Chapter,{font_family.replace(',', ' ')},{int(fs * 1.25)},{ink},{ink},{hl.replace('&H00', '&H10')},"
-        f"&H00000000,-1,0,0,0,100,100,0,0,3,{max(8, int(fs * 0.35))},0,8,{int(w * 0.08)},{int(w * 0.08)},{int(h * 0.2)},1",
+        f"&H00000000,-1,0,0,0,100,100,0,0,3,{max(8, int(fs * 0.35))},0,8,{left_m},{right_m},{int(h * 0.2)},1",
         # Fact card: large readable type on a dark box, upper safe area of a 9:16 frame.
-        f"Style: Card,{font_family.replace(',', ' ')},{int(fs * 1.15)},&H00FFFFFF,&H00FFFFFF,&H00000000,"
-        f"&HAA140E08,-1,0,0,0,100,100,0,0,3,{max(10, int(fs * 0.28))},0,8,{int(w * 0.08)},{int(w * 0.08)},{int(h * 0.16)},1",
-        f"Style: Badge,{font_family.replace(',', ' ')},{int(fs * 0.55)},{hl},{hl},&H00000000,"
-        f"&H00000000,-1,0,0,0,100,100,2,0,1,{max(2, int(fs * 0.08))},0,8,{int(w * 0.08)},{int(w * 0.08)},{int(h * 0.10)},1",
+        f"Style: Card,{font_family.replace(',', ' ')},{int(fs * 1.28)},&H00FFFFFF,&H00FFFFFF,&H00000000,"
+        f"&HCC100C08,-1,0,0,0,100,100,0,0,3,{max(12, int(fs * 0.32))},0,8,{left_m},{right_m},{int(h * 0.18)},1",
+        f"Style: Sub,{font_family.replace(',', ' ')},{int(fs * 0.62)},&H00F3E6C4,&H00F3E6C4,&H00000000,"
+        f"&H00000000,-1,0,0,0,100,100,0,0,1,{max(2, int(fs * 0.06))},0,8,{left_m},{right_m},{int(h * 0.34)},1",
+        f"Style: Badge,{font_family.replace(',', ' ')},{int(fs * 0.52)},{hl},{hl},&H00000000,"
+        f"&H00000000,-1,0,0,0,100,100,3,0,1,{max(2, int(fs * 0.08))},0,8,{left_m},{right_m},{top_safe},1",
+        f"Style: Meta,{font_family.replace(',', ' ')},{int(fs * 0.42)},&H00F0C14A,&H00F0C14A,&H00000000,"
+        f"&H00000000,-1,0,0,0,100,100,2,0,1,{max(2, int(fs * 0.06))},0,8,{left_m},{right_m},{int(h * 0.42)},1",
         "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
     ]
 
@@ -408,6 +429,14 @@ def build_ass(words: list, text: str, duration: float, size, captions: dict, fon
         shown_card = safe_card.upper() if preset["upper"] else safe_card
         lines.append(f"Dialogue: 2,{_ass_time(0)},{_ass_time(duration)},Card,,0,0,0,,"
                      f"{{\\fad(200,220)}}{shown_card}")
+    if card_sub:
+        safe_sub = card_sub.replace("\\", "").replace("{", "(").replace("}", ")")
+        lines.append(f"Dialogue: 2,{_ass_time(0)},{_ass_time(duration)},Sub,,0,0,0,,"
+                     f"{{\\fad(240,220)}}{safe_sub}")
+    if meta:
+        safe_meta = meta.replace("\\", "").replace("{", "(").replace("}", ")")
+        lines.append(f"Dialogue: 2,{_ass_time(0)},{_ass_time(duration)},Meta,,0,0,0,,"
+                     f"{{\\fad(180,180)}}{safe_meta.upper()}")
     # Without spaces there are no words in the text to take punctuation from: the spoken words stay as they are.
     sep = " " if spaced else ""
     shown = attach_punctuation(words, text) if spaced else words
@@ -460,10 +489,12 @@ def new_timeline(meta: dict, req: dict, brand: dict | None = None) -> dict:
         "music_mood": _ref_music(req.get("reference_id")),  # "auto" prefers tracks like the reference video's music
         "sfx": req.get("sfx", True) is not False,  # a whoosh on every cut
         "motion": True,
+        "target_duration": float(req.get("duration") or 0) or None,
         "captions": dict(DEFAULT_CAPTIONS),
         "scenes": [
             {"id": f"s{i + 1}", "text": s["text"].strip(), "search": s.get("search", ""),
              "card": str(s.get("card") or "").strip()[:48],
+             "card_sub": str(s.get("card_sub") or "").strip()[:64],
              "badge": str(s.get("badge") or "").strip()[:16],
              "clip": brands.clip_for_scene(brand, s.get("asset")), **({"chapter": s["chapter"]} if s.get("chapter") else {})}
             for i, s in enumerate(scenes) if s.get("text", "").strip()
@@ -472,7 +503,11 @@ def new_timeline(meta: dict, req: dict, brand: dict | None = None) -> dict:
     apply_brand_style(tl, brand)
     if not brand:
         tl["captions"]["highlight_color"] = ACS_HIGHLIGHT
-        tl["captions"]["position"] = 0.74  # lower third: fact cards sit in the upper safe area
+        tl["captions"]["position"] = 0.62  # above the TikTok caption / username band
+        tl["captions"]["preset"] = "box"
+    n = len(tl["scenes"])
+    for i, s in enumerate(tl["scenes"]):
+        s["meta"] = f"{i + 1} / {n}"
     return tl
 
 
@@ -555,7 +590,7 @@ async def _encode_scene(pid: str, scene: dict, clip_path: Path, voice_dur: float
     key = _hash("scene", str(clip_path), voice_dur, words, scene["text"], tl["captions"], tl["motion"], size,
                 scene.get("clip_start", 0), style["family"], style["fonts_dir"], logo,
                 scene["clip"].get("colors") if is_motion else None, layers, scene.get("chapter", ""),
-                scene.get("card", ""), scene.get("badge", ""),
+                scene.get("card", ""), scene.get("badge", ""), scene.get("card_sub", ""), scene.get("meta", ""),
                 *([focus] if focus else []))
     out = cache / f"scene_{key}.mp4"
     if out.exists():
@@ -563,9 +598,20 @@ async def _encode_scene(pid: str, scene: dict, clip_path: Path, voice_dur: float
     w, h = size
     vf = [f"scale={w}:{h}:force_original_aspect_ratio=increase"]
     if is_motion:
-        # Grain plus a dark plate so type stays readable on animated brand colours (not empty gradients).
-        vf = ["noise=alls=5:allf=t", "vignette=angle=PI/5",
-              f"drawbox=x={int(w * 0.06)}:y={int(h * 0.12)}:w={int(w * 0.88)}:h={int(h * 0.22)}:color=0x140E08@0.62:t=fill"]
+        # Designed card stack: accent rail, fact plate, caption plate. Avoids empty mid-frames.
+        top_card = int(h * 0.13)
+        card_h = int(h * 0.28)
+        cap_y = int(h * 0.52)
+        cap_h = int(h * 0.16)
+        vf = [
+            "noise=alls=4:allf=t",
+            "vignette=angle=PI/4",
+            f"drawbox=x=0:y=0:w={max(14, int(w * 0.018))}:h={h}:color=0xF0C14A@0.95:t=fill",
+            f"drawbox=x={int(w * 0.06)}:y={top_card}:w={int(w * 0.82)}:h={card_h}:color=0x100C08@0.78:t=fill",
+            f"drawbox=x={int(w * 0.06)}:y={top_card}:w={int(w * 0.82)}:h=8:color=0xF0C14A@0.95:t=fill",
+            f"drawbox=x={int(w * 0.07)}:y={cap_y}:w={int(w * 0.78)}:h={cap_h}:color=0x0A0806@0.55:t=fill",
+            f"drawbox=x={int(w * 0.06)}:y={int(h * 0.455)}:w={int(w * 0.18)}:h=6:color=0xF0C14A@0.9:t=fill",
+        ]
     elif focus:
         vf += crop_around(w, h, focus, voice_dur if tl.get("motion") else None)
     elif tl.get("motion"):
@@ -576,7 +622,8 @@ async def _encode_scene(pid: str, scene: dict, clip_path: Path, voice_dur: float
     vf += ["fps=30", "setsar=1", "format=yuv420p"]
     ass = None if layers else build_ass(words, scene["text"], voice_dur, size, tl["captions"], style["family"],
                                         scene.get("chapter", ""), tl.get("language") not in SPACELESS,
-                                        scene.get("card", ""), scene.get("badge", ""))
+                                        scene.get("card", ""), scene.get("badge", ""),
+                                        scene.get("card_sub", ""), scene.get("meta", ""))
     if ass:
         (cache / f"cap_{key}.ass").write_text(ass, encoding="utf-8")
         vf.append(f"ass=cap_{key}.ass:fontsdir={style['fonts_dir']}")
@@ -686,6 +733,21 @@ async def render_timeline(pid: str, tl: dict, out: Path, on_progress) -> dict:
         voices.append(await scene_voice(pid, s["text"], tl["voice"], tl["voice_rate"], tl.get("language", "English")))
         on_progress(0.15 * (i + 1) / n)
 
+    target = float(tl.get("target_duration") or 0)
+    holds = [0.0] * n
+    if target >= 10:
+        speech = sum(v[2] for v in voices)
+        if not silent:
+            fitted = duration_fit.fit_voice_rate(speech, target, float(tl.get("voice_rate") or 1.0))
+            if abs(fitted - float(tl.get("voice_rate") or 1.0)) >= 0.03:
+                activity.add(pid, f"Adjusting voice speed to {fitted:.2f}× so the short can hit {target:.0f}s")
+                tl["voice_rate"] = fitted
+                voices = []
+                for i, s in enumerate(scenes):
+                    voices.append(await scene_voice(pid, s["text"], tl["voice"], fitted, tl.get("language", "English")))
+        holds = duration_fit.plan_holds([v[2] for v in voices], target)
+        tl["holds"] = holds
+
     for i, s in enumerate(scenes):
         if s.get("clip") and s["clip"].get("path") and not Path(s["clip"]["path"]).exists():
             s["clip"] = None  # brand clip or upload was removed
@@ -712,11 +774,12 @@ async def render_timeline(pid: str, tl: dict, out: Path, on_progress) -> dict:
         v, a, d = await _encode_bumper(pid, style["intro"], size)
         video_parts.append(v); audio_parts.append(a); t += d  # noqa: E702
     for i, (s, (mp3, words, dur)) in enumerate(zip(scenes, voices)):
+        scene_len = float(dur) + float(holds[i] if i < len(holds) else 0.0)
         activity.add(pid, f"Rendering scene {i + 1} of {n} with captions")
-        video_parts.append(await _encode_scene(pid, s, Path(s["clip"].get("path") or "motion"), dur, words, tl, style))
-        audio_parts.append(await _to_wav(mp3, cache, dur))
-        s["start"], s["end"] = round(t, 2), round(t + dur, 2)
-        t += dur
+        video_parts.append(await _encode_scene(pid, s, Path(s["clip"].get("path") or "motion"), scene_len, words, tl, style))
+        audio_parts.append(await _to_wav(mp3, cache, scene_len))
+        s["start"], s["end"] = round(t, 2), round(t + scene_len, 2)
+        t += scene_len
         on_progress(0.35 + 0.55 * (i + 1) / n)
     if style["outro"]:
         v, a, d = await _encode_bumper(pid, style["outro"], size)
@@ -757,6 +820,14 @@ async def render_timeline(pid: str, tl: dict, out: Path, on_progress) -> dict:
         args += ["-map", "0:v", "-map", "1:a"]
     await _ffmpeg(*args, "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-t", f"{t:.3f}",
                   "-movflags", "+faststart", out.resolve(), cwd=cache)
+    if target >= 10:
+        actual = await media_duration(out)
+        try:
+            duration_fit.assert_close(actual, target)
+        except duration_fit.DurationError:
+            out.unlink(missing_ok=True)
+            raise
+        activity.add(pid, f"Duration {actual:.1f}s for a {target:.0f}s request", "done")
     on_progress(1.0)
     return tl
 

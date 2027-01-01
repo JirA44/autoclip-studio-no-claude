@@ -52,6 +52,39 @@ def test_try_cta_and_dict_card_are_accepted():
     assert ok is True, reasons
 
 
+def test_local_repair_names_topic_and_fills_length():
+    data = {
+        "title": "Kernels",
+        "scenes": [
+            {"text": "Tiny kernels hold pressure."},
+            {"text": "Moisture turns to steam rapidly."},
+            {"text": "Pressure builds to explosion."},
+            {"text": "Starch turns to fluffy foam."},
+            {"text": "Save this and follow for more kitchen science!"},
+        ],
+    }
+    repaired = script_guard.local_repair(data, "Why popcorn pops", 25)
+    ok, reasons = script_guard.check_coverage(repaired, "Why popcorn pops", duration=25)
+    assert ok is True, reasons
+    assert "popcorn" in repaired["script"].lower()
+    assert len(repaired["script"].split()) >= 50
+
+
+def test_seed_script_popcorn_covers_brief():
+    data = script_guard.seed_script("Why popcorn pops", "English", 25)
+    ok, reasons = script_guard.check_coverage(data, "Why popcorn pops", duration=25)
+    assert ok is True, reasons
+    assert "pops" in data["script"].lower()
+    assert len(data["script"].split()) >= 50
+
+
+def test_local_repair_leaves_shot_lists_alone():
+    repaired = script_guard.local_repair(HONEY_SHOTS, "3 facts about honey", 25)
+    ok, reasons = script_guard.check_coverage(repaired, "3 facts about honey", duration=25)
+    assert ok is False
+    assert any("shot" in r for r in reasons)
+
+
 def test_fill_cards_adds_hook_facts_cta():
     data = script_guard.fill_cards({"scenes": [{"text": "Hook line here"}, {"text": "A fact"}, {"text": "Follow now"}]})
     assert data["scenes"][0]["badge"] == "HOOK"
@@ -93,7 +126,10 @@ def test_write_script_accepts_repair(monkeypatch):
 def test_build_ass_draws_fact_card():
     words = [[0.0, 0.4, "Honey"], [0.4, 0.9, "lasts"]]
     ass = render.build_ass(words, "Honey lasts", 2.0, (1080, 1920), dict(render.DEFAULT_CAPTIONS),
-                           card="Low water", badge="FACT 1")
+                           card="Low water", badge="FACT 1", card_sub="Honey holds very little water",
+                           meta="2 / 5")
     assert "Style: Card," in ass and "LOW WATER" in ass
     assert "FACT 1" in ass
+    assert "Style: Sub," in ass and "Honey holds very little water" in ass
+    assert "2 / 5" in ass
     assert "PlayResX: 1080" in ass and "PlayResY: 1920" in ass

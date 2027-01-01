@@ -14,17 +14,20 @@ SCRIPT_PROMPT = """Create a faceless {kind}.
 
 Topic: {topic}
 Language of the voice-over and all captions: {language}
-Target length: about {duration} seconds of narration (~{words} words in total)
+Target length: {duration} seconds of narration (~{words} words in total). Do not write a shorter script.
 Tone / style: {style}
 Extra instructions: {notes}
 {brand}{context}
 Split the voice-over into {scenes} scenes.
 Rules:
-- Scene 1 is a hook that names the topic.
+- Scene 1 is a hook that names the topic with the topic's own words.
 - Middle scenes each teach ONE fact that answers the brief. Use words like because, first, second, third when they help.
 - Last scene is a short call to action (follow, save, or share).
+- Write complete spoken sentences, not labels or bullet fragments.
+- Use at least {words} words in total across the scenes.
 - NEVER write shot directions ("a woman reads", "the scene is filmed", "we see"). The spoken line is the explanation.
 - "card" is the on-screen headline, max 6 words, same language as the voice-over.
+- Each spoken line should be a full sentence of about 12 to 18 words so the short fills the requested length.
 - "search" is an ENGLISH stock phrase for the SUBJECT (e.g. "honey jar wooden dipper"), not a person acting.
 If the topic asks for N facts, deliver N distinct facts.{chapters_rule}
 

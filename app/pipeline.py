@@ -501,6 +501,10 @@ def apply_edit(tl: dict, meta: dict, edit: dict) -> tuple[dict, dict]:
             "text": text, "search": search,
             "clip": brand_clip or (prev.get("clip") if keep_clip else None),
             "clip_start": prev.get("clip_start", 0) if keep_clip and not brand_clip else 0,
+            "card": (prev or {}).get("card", ""),
+            "card_sub": (prev or {}).get("card_sub", ""),
+            "badge": (prev or {}).get("badge", ""),
+            "meta": (prev or {}).get("meta", ""),
         })
     if scenes:
         tl["scenes"] = scenes
