@@ -39,6 +39,15 @@ AI_MOCK=1 ./start.sh --no-browser
 
 **Requirements:** Python 3.11+. FFmpeg is used by the Quick engine (bundled helper or system install).
 
+## Language, autoconfig, updates
+
+- Click the **flag** next to ACS to switch **French / English / Vietnamese**. The choice is remembered.
+- First start configures language and, when `.env` has no `AI_BASE_URL`, a local model ACS can reach on this computer (`127.0.0.1` only).
+- While ACS is open it can check and **download updates in the background**. Restart to finish. After an upgrade, **What's new** lists this version.
+- If no AI is reachable, the UI shows **Connect your AIs**. Connections lists MCP names found on this computer (names only; nothing is started or uploaded).
+
+Details: [docs/AUTO.md](docs/AUTO.md). French: [README_FR.md](README_FR.md).
+
 ## Bring your own AI
 
 | Variable | Example | Role |
@@ -57,6 +66,7 @@ French guide: **[README_FR.md](README_FR.md)**. Collaboration: **[docs/COLLAB.md
 - Studio UI: topic → plan (optional) → **Quick** short (voice, captions, stock or animated backgrounds)
 - The script must explain the topic. Off-topic shot lists are retried once, then the job fails (no MP4).
 - Without a stock key, Quick draws ACS fact cards on brand-coloured motion backgrounds (1080×1920).
+- The MP4 aims at the requested length (±3 s). A short that misses that window fails instead of shipping.
 - Templates / sheets / brand kits / export / dubs where they only need the text layer + ffmpeg
 - Share a project as an **ACS share brief** (JSON) so another ACS can remake a similar short
 - Optional: ElevenLabs, Pixabay/Pexels, GitHub token (keys stay out of git)

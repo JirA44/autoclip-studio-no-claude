@@ -14,6 +14,8 @@ _DATA = Path(tempfile.mkdtemp(prefix="autoclip-tests-"))
 os.environ["DATA_DIR"] = str(_DATA)
 # Offline BYO AI for any test that hits the text layer without an explicit monkeypatch.
 os.environ.setdefault("AI_MOCK", "1")
+# No live AI/MCP scan and no background updater while pytest runs.
+os.environ["ACS_OFFLINE"] = "1"
 
 FIXTURES = Path(__file__).parent / "fixtures"
 

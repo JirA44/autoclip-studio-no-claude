@@ -13,6 +13,8 @@ DEFAULTS = {
     "music": {"auto": "free"},
     # The "new version" notice (updates.py): ask GitHub once a day at most; "dismissed" hides it for that version.
     "updates": {"check": True, "dismissed": ""},
+    # UI language chosen with the flag (fr / en / vi). Empty = autoconfig from the OS.
+    "ui": {"lang": ""},
 }
 
 SECRET_KEYS = {"api_key", "pexels_api_key", "pixabay_api_key", "token", "elevenlabs_api_key"}

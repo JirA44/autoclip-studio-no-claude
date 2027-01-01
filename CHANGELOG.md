@@ -2,6 +2,20 @@
 
 What's new in **ACS** (generative short studio), newest first. Fork of [OpenYard AutoClip Studio](https://github.com/openyard-cloud/autoclip-studio). ACS is not a long-video clipper. Releases: [JirA44/autoclip-studio-no-claude](https://github.com/JirA44/autoclip-studio-no-claude/releases). To update, see the README.
 
+## v0.2.0 — 2027-01-01
+
+- **Language:** a flag next to ACS switches French / English / Vietnamese. The choice is remembered.
+- **Autoconfig:** first start fills language and, when `.env` has no `AI_BASE_URL`, a loopback AI endpoint if one answers. Later starts stay quiet.
+- **Updates while you work:** ACS can check and download a newer version in the background, then asks you to restart to finish. What's new appears after the upgrade.
+- **Local AI + MCP:** ACS probes loopback models and lists local MCP server names. If no model is reachable, the UI shows Connect your AIs.
+
+## Fork — length fit and richer cards — 2027-01-01
+
+- A Quick short aims at the length chosen in the UI, within ±3 seconds. Voice speed and card pauses do the fitting.
+- If the MP4 is still too far from that length, ACS stops and does not keep a ready video.
+- Without stock footage, scenes use a denser fact card: badge, headline, supporting line, scene counter, TikTok-safe captions.
+- If the local model times out, ACS writes a seed explainer, then still fails closed when the brief is not covered.
+
 ## Fork — explainer scripts and fact cards — 2027-01-01
 
 - Quick scripts must **explain the topic**. Shot lists (“a woman reads…”) are rejected.

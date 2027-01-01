@@ -6,7 +6,9 @@ The web UI uses this JSON API; you can script it too. Everything runs on the loc
 
 | Method | Path | |
 |---|---|---|
-| GET | `/api/status` | Claude / footage / voice / Claude Motion status |
+| GET | `/api/status` | Claude / footage / voice / Claude Motion status, plus `ai`, `mcp`, `need_ai` (local discovery) |
+| GET, POST | `/api/autoconfig` | First-run defaults and a fresh local AI/MCP scan |
+| PUT | `/api/ui/lang` | `{lang}`: `fr`, `en` or `vi` |
 | GET, PUT | `/api/settings`, `/api/settings/{section}` | Connections settings (secrets are masked on read); `music.auto` is what *Automatic* music does when the brand kit has none: `compose` (Claude writes the score; default), `free` (library, else Openverse), `elevenlabs` or `off` |
 | GET, POST | `/api/claude`, `/api/claude/login/{start,code,cancel}`, `/api/claude/{source,logout}` | Claude connection |
 | POST, DELETE | `/api/claude/api-key` | Check and save an Anthropic API key `{key, use}` / remove it |
@@ -15,7 +17,7 @@ The web UI uses this JSON API; you can script it too. Everything runs on the loc
 | GET | `/api/voice`, `/api/voice/elevenlabs` | Voice-over status · the ElevenLabs account's voices |
 | GET, POST, DELETE | `/api/github`, `/api/github/repos`, `/api/github/refs?repo=` | GitHub connection, repositories, branches and tags |
 | GET, POST | `/api/motion`, `/api/motion/install` | Claude Motion status / one-click install |
-| GET | `/api/updates` | `{current, enabled, checked_at, latest: {version, url, points, published_at}, update, dismissed}`: this version and, when `updates.check` is on, a newer GitHub release (asked at most once a day, cached in `DATA_DIR/update-check.json`). `PUT /api/settings/updates` `{check, dismissed}` turns the check off or hides the notice for one version |
+| GET | `/api/updates` | `{current, enabled, checked_at, latest, update, dismissed, phase, progress, restart_required, whats_new}`: this version, a newer release/tag/`main` when checking is on, download state, and changelog notes after an upgrade. `POST /api/updates/check` asks now. `POST /api/updates/ack` hides What's new. `PUT /api/settings/updates` `{check, dismissed}` turns the check off or hides the notice for one version |
 
 ## Making videos
 

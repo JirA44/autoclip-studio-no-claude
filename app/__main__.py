@@ -32,6 +32,18 @@ class Server(uvicorn.Server):
 
 
 if __name__ == "__main__":
+    # Apply a download finished during the previous run, then load the (possibly new) app.
+    try:
+        from .updates import apply_pending, read_state
+        before = read_state()
+        apply_pending()
+        after = read_state()
+        # Files on disk changed: reload this process so the new code actually runs.
+        if before.get("phase") == "ready" and after.get("phase") == "idle" and not after.get("error"):
+            os_exec = __import__("os").execv
+            os_exec(sys.executable, [sys.executable, "-m", "app", *sys.argv[1:]])
+    except Exception as e:
+        logging.getLogger("autoclip.updates").info("pending update not applied: %s", e)
     url = f"http://{'localhost' if HOST in ('127.0.0.1', '0.0.0.0') else HOST}:{PORT}"
     if "--no-browser" not in sys.argv:
         threading.Timer(1.5, lambda: webbrowser.open(url)).start()

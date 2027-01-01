@@ -26,11 +26,28 @@ DEFAULT_API_KEY = os.environ.get("AI_API_KEY", "")
 DEFAULT_MODEL = os.environ.get("AI_MODEL", "gpt-4o-mini")
 
 
+def _saved_local() -> dict:
+    """Loopback AI saved by autoconfig. Empty if nothing is stored."""
+    try:
+        from . import autoconfig
+        saved = autoconfig.saved_local_ai() or {}
+    except Exception:
+        return {}
+    base = str(saved.get("base_url") or "").rstrip("/")
+    if not base:
+        return {}
+    host = base.replace("https://", "").replace("http://", "").split("/")[0].split(":")[0]
+    if host not in ("127.0.0.1", "localhost", "::1"):
+        return {}
+    return {"base_url": base, "model": str(saved.get("model") or "")}
+
+
 def _cfg() -> dict[str, str]:
+    saved = _saved_local()
     return {
-        "base_url": (os.environ.get("AI_BASE_URL") or DEFAULT_BASE_URL or "").rstrip("/"),
+        "base_url": (os.environ.get("AI_BASE_URL") or DEFAULT_BASE_URL or saved.get("base_url") or "").rstrip("/"),
         "api_key": os.environ.get("AI_API_KEY") or DEFAULT_API_KEY or "",
-        "model": os.environ.get("AI_MODEL") or DEFAULT_MODEL or "gpt-4o-mini",
+        "model": os.environ.get("AI_MODEL") or saved.get("model") or DEFAULT_MODEL or "gpt-4o-mini",
         "mock": os.environ.get("AI_MOCK", "") == "1" or os.environ.get("AUTOCLIP_FORCE_MOCK", "") == "1",
     }
 
@@ -61,7 +78,7 @@ def _mock_json(kind: str, prompt: str) -> str:
         return json.dumps({
             "title": f"Smoke: {topic}"[:90],
             "scenes": [
-                {"text": f"Here is why {topic} matters, in one clear hook.", "card": topic[:40],
+                {"text": f"Here is why {topic} matters, in one clear hook that names the subject.", "card": topic[:40],
                  "search": "honey jar close", "asset": None},
                 {"text": f"First fact: {topic} stays stable because the explanation is spoken, not filmed.",
                  "card": "First fact", "search": "golden honey drip", "asset": None},
@@ -69,8 +86,8 @@ def _mock_json(kind: str, prompt: str) -> str:
                  "card": "Second fact", "search": "honeycomb texture", "asset": None},
                 {"text": f"Third fact: {topic} needs a closing proof, so the brief is fully answered.",
                  "card": "Third fact", "search": "honey jar sealed", "asset": None},
-                {"text": "Save this and follow for the next fact.", "card": "Save and follow",
-                 "search": "checkmark gold", "asset": None},
+                {"text": "Save this and follow for the next fact, because a short ending helps the idea stick.",
+                 "card": "Save and follow", "search": "checkmark gold", "asset": None},
             ],
             "description": f"A short explainer about {topic}. Follow for more.",
             "hashtags": ["autoclip", "byoai", "smoke"],
@@ -170,6 +187,8 @@ def _message_text(message: dict[str, Any] | None) -> str:
 
 
 async def calc_json(system: str, prompt: str, *, kind: str = "script", timeout: int = 180) -> str:
+    if kind in ("script", "episode") and timeout == 180:
+        timeout = 360
     return await calc_text(system, prompt, kind=kind, timeout=timeout)
 
 
@@ -181,4 +200,9 @@ def extract_json(text: str) -> dict:
     start, end = text.find("{"), text.rfind("}")
     if start == -1 or end == -1:
         raise ValueError(f"AI did not return JSON: {text[:300]}")
-    return json.loads(text[start : end + 1])
+    blob = text[start : end + 1]
+    try:
+        return json.loads(blob)
+    except json.JSONDecodeError:
+        repaired = re.sub(r",(\s*[}\]])", r"\1", blob)
+        return json.loads(repaired)

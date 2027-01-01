@@ -20,6 +20,8 @@ def test_missing_base_url(monkeypatch):
     monkeypatch.delenv("AI_MOCK", raising=False)
     monkeypatch.delenv("AUTOCLIP_FORCE_MOCK", raising=False)
     monkeypatch.delenv("AI_BASE_URL", raising=False)
+    monkeypatch.setattr(ai, "DEFAULT_BASE_URL", "")
+    monkeypatch.setattr(ai, "_saved_local", lambda: {})
     a = ai.available()
     assert a["ok"] is False
     assert "AI_BASE_URL" in a["detail"]
@@ -50,6 +52,12 @@ def test_motion_disabled():
 
 def test_message_text_prefers_content():
     assert ai._message_text({"content": "  PONG  ", "reasoning": "think"}) == "PONG"
+
+
+def test_extract_json_strips_trailing_commas():
+    data = ai.extract_json('{"title": "Popcorn", "scenes": [{"text": "Steam pops the hull.",},],}')
+    assert data["title"] == "Popcorn"
+    assert data["scenes"][0]["text"].startswith("Steam")
 
 
 def test_message_text_falls_back_to_json_in_reasoning():

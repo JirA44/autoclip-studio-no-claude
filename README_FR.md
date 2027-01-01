@@ -42,6 +42,15 @@ set AI_MOCK=1
 
 **Prérequis :** Python 3.11+. FFmpeg pour le moteur Quick.
 
+## Langue, autoconfig, mises à jour
+
+- Cliquez le **drapeau** à côté d’ACS pour choisir **français / anglais / vietnamien**. Le choix est mémorisé.
+- Le premier démarrage règle la langue et, si `.env` n’a pas `AI_BASE_URL`, un modèle local joignable (`127.0.0.1` seulement).
+- Tant qu’ACS est ouvert, il peut chercher et **télécharger une mise à jour en arrière-plan**. Redémarrez pour terminer. Après coup, **Nouveautés** affiche cette version.
+- Si aucune IA n’est joignable, l’UI affiche **Connecter vos AI**. Connexions liste les noms MCP trouvés sur cet ordinateur (noms seulement ; rien n’est lancé ni envoyé).
+
+Détails : [docs/AUTO.md](docs/AUTO.md). English: [README.md](README.md).
+
 ## Bring your own AI
 
 | Variable | Exemple | Rôle |
@@ -61,6 +70,7 @@ English README: **[README.md](README.md)**. Collaboration : **[docs/COLLAB.md](d
 - UI Studio : sujet → plan (optionnel) → short **Quick** (voix, sous-titres, stock ou fonds animés)
 - Le script doit expliquer le sujet. Une liste de plans hors sujet est relancée une fois, puis le job échoue (pas de MP4).
 - Sans clé stock, Quick affiche des cartes factuelles ACS sur fonds animés aux couleurs miel (1080×1920).
+- Le MP4 vise la durée demandée (±3 s). Un short hors fenêtre échoue au lieu d’être livré.
 - Templates / feuilles / brand kits / export / dubs quand seul le texte + ffmpeg suffisent
 - Partage d’un **brief ACS** (JSON) pour qu’un autre ACS refasse un short proche
 - Optionnel : ElevenLabs, Pixabay/Pexels, token GitHub (clés hors Git)

@@ -48,6 +48,18 @@
   .shell { display:grid; grid-template-columns:232px 1fr; min-height:100vh; }
   .side { position:sticky; top:0; height:100vh; display:flex; flex-direction:column; gap:4px; padding:18px 12px; border-right:1px solid var(--border); background:var(--surface); }
   .brand { font-weight:700; font-size:16px; padding:4px 10px 16px; letter-spacing:-.01em; } .brand span { color:var(--accent); }
+  .brandrow { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:0 4px 12px 0; }
+  .brandrow .brand { padding:4px 10px 4px; }
+  .langflag { position:relative; flex:none; }
+  .langflag > button { display:inline-flex; align-items:center; justify-content:center; gap:4px; min-width:36px; height:28px; border:1px solid var(--border-strong); border-radius:8px; background:var(--surface); cursor:pointer; font-size:16px; line-height:1; padding:0 6px; color:var(--text); }
+  .langflag > button .code { font-size:11px; font-weight:700; letter-spacing:.04em; }
+  .langflag > button:hover, .langflag > button[aria-expanded=true] { background:var(--surface-2); }
+  .langmenu { position:absolute; right:0; top:calc(100% + 6px); z-index:20; min-width:168px; background:var(--surface); border:1px solid var(--border-strong); border-radius:10px; padding:6px; box-shadow:0 10px 30px rgba(10,12,16,.18); }
+  .langmenu button { display:flex; align-items:center; gap:8px; width:100%; border:0; background:none; color:var(--text); font:inherit; font-size:13px; padding:7px 8px; border-radius:8px; cursor:pointer; text-align:left; }
+  .langmenu button:hover, .langmenu button.on { background:var(--surface-2); }
+  .langmenu .f { font-size:18px; width:22px; text-align:center; }
+  .whatsnew { position:fixed; inset:0; z-index:50; background:rgba(10,12,16,.45); display:flex; align-items:center; justify-content:center; padding:20px; }
+  .whatsnew .card { width:min(520px, 100%); }
   .nav { display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:8px; color:var(--text-2); text-decoration:none; font-weight:500; }
   .nav:hover { background:var(--surface-2); color:var(--text); }
   .nav.on { background:var(--accent-soft); color:var(--accent); }
@@ -66,7 +78,7 @@
   @media (max-width: 860px) {
     .shell { grid-template-columns:1fr; }
     .side { position:sticky; height:auto; flex-direction:row; align-items:center; overflow-x:auto; padding:10px 12px; border-right:0; border-bottom:1px solid var(--border); z-index:6; }
-    .brand { padding:0 8px 0 4px; white-space:nowrap; } .side-foot { display:none; } .nav { white-space:nowrap; }
+    .brand { padding:0 8px 0 4px; white-space:nowrap; } .brandrow { padding:0; } .side-foot { display:none; } .nav { white-space:nowrap; }
     .page { padding:20px 16px 120px; }
   }
 
@@ -705,7 +717,21 @@
   <style x-text="brandFontCss()"></style>
   <!-- ======================================================= sidebar -->
   <aside class="side">
-    <div class="brand">A<span>CS</span></div>
+    <div class="brandrow">
+      <div class="brand">A<span>CS</span></div>
+      <div class="langflag" @keydown.escape.window="langOpen=false">
+        <button type="button" @click="langOpen=!langOpen" :aria-expanded="langOpen" :aria-label="t('Language')" :title="t('Language')">
+          <span x-text="langFlag()" aria-hidden="true"></span><span class="code" x-text="(lang||'en').toUpperCase()"></span>
+        </button>
+        <div class="langmenu" x-show="langOpen" @click.outside="langOpen=false" role="listbox" :aria-label="t('Language')">
+          <template x-for="L in uiLangs" :key="L.code">
+            <button type="button" role="option" :aria-selected="lang===L.code" :class="lang===L.code&&'on'" @click="setLang(L.code); langOpen=false">
+              <span class="f" x-text="L.flag" aria-hidden="true"></span><span x-text="L.name"></span>
+            </button>
+          </template>
+        </div>
+      </div>
+    </div>
     <a class="nav" href="/" :class="(route.page==='studio'||route.page==='project')&&'on'" @click.prevent="nav('/')"><svg class="i"><use href="#i-film"/></svg><span x-t>Studio</span></a>
     <a class="nav" href="/templates" :class="(route.page==='templates'||route.page==='template')&&'on'" @click.prevent="nav('/templates')"><svg class="i"><use href="#i-grid"/></svg><span x-t>Templates</span>
       <span class="count" x-show="templateList.length" x-text="templateList.length" style="background:var(--surface-2);color:var(--text-2)"></span></a>
@@ -718,11 +744,13 @@
     <a class="nav" href="/connections" :class="route.page==='connections'&&'on'" @click.prevent="nav('/connections')"><svg class="i"><use href="#i-link"/></svg><span x-t>Connections</span>
       <span class="count" x-show="missingSetup().length" x-text="missingSetup().length"></span></a>
     <div class="side-foot">
-      <div class="row-s"><span class="dot" :class="status.claude?.ok?'ok':'err'"></span><span x-t>AI</span></div>
+      <div class="row-s"><span class="dot" :class="status.ai?.connected?'ok':'err'"></span><span x-t>AI</span>
+        <span class="small muted" x-show="status.ai?.configured?.model" x-text="status.ai.configured.model" style="margin-left:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:92px"></span></div>
+      <div class="row-s"><span class="dot" :class="status.mcp?.ok&&'ok'"></span><span x-t>MCP</span>
+        <span class="small muted" x-show="status.mcp?.count" x-text="status.mcp.count" style="margin-left:auto"></span></div>
       <div class="row-s"><span class="dot" :class="status.footage?.ok&&'ok'"></span><span x-t>Stock footage</span></div>
       <div class="divider" style="margin:10px 0"></div>
       <div class="prefs">
-        <select x-select :value="lang" @change="setLang($event.target.value)" :aria-label="t('Language')"><option value="en">English</option><option value="vi">Tiếng Việt</option></select>
         <div class="seg" role="group" :aria-label="t('Theme')">
           <template x-for="th in [['system','Auto'],['light','Light'],['dark','Dark']]" :key="th[0]">
             <button type="button" :class="theme===th[0]&&'on'" @click="setTheme(th[0])" x-text="t(th[1])"></button>
@@ -735,20 +763,42 @@
   </aside>
 
   <div class="content">
-    <!-- a newer version is out (app/updates.py): what's new and how to update; hidden per version -->
-    <template x-if="upd.update && !upd.dismissed && route.page!=='project'">
+    <!-- no reachable AI: invite the user to connect one -->
+    <template x-if="ready && needConnectAi() && route.page!=='project'">
+      <div class="updwrap">
+        <div class="notice" role="status">
+          <svg class="i" style="margin-top:2px"><use href="#i-alert"/></svg>
+          <div><strong x-text="t('Connect your AIs')"></strong>
+            <span x-t>ACS found no reachable model. Open Connections, or start Ollama / LM Studio on this computer.</span>
+            <a href="/connections" @click.prevent="nav('/connections'); openConn('claude')"> <span x-t>Open Connections →</span></a></div>
+        </div>
+      </div>
+    </template>
+    <!-- a newer version is out: download in the background, restart to finish -->
+    <template x-if="(upd.update && !upd.dismissed || upd.phase==='downloading' || upd.restart_required) && route.page!=='project'">
       <div class="updwrap">
         <div class="updnote" role="status">
           <svg class="i"><use href="#i-update"/></svg>
           <div class="grow">
-            <div class="t" x-text="t('New version v{v}', {v: upd.latest.version})"></div>
-            <ul x-show="upd.latest.points.length"><template x-for="p in upd.latest.points"><li x-text="p"></li></template></ul>
-            <div class="how" x-html="updateHow()"></div>
+            <div class="t" x-text="upd.restart_required ? t('Update downloaded — restart ACS to finish') : (upd.phase==='downloading' ? t('Downloading update v{v}…', {v: upd.latest?.version || upd.version || ''}) : t('New version v{v}', {v: upd.latest.version}))"></div>
+            <ul x-show="upd.latest?.points?.length"><template x-for="p in upd.latest.points"><li x-text="p"></li></template></ul>
+            <div class="how" x-show="upd.restart_required" x-text="t('You can keep using ACS. Restart the app to apply the update.')"></div>
+            <div class="how" x-show="!upd.restart_required && upd.phase!=='downloading'" x-html="updateHow()"></div>
+            <div class="bar" x-show="upd.phase==='downloading'" style="margin-top:8px"><i :style="`width:${Math.max(8, upd.progress||8)}%`"></i></div>
           </div>
-          <button type="button" class="btn ghost icon sm" @click="dismissUpdate()" :title="t('Dismiss')" :aria-label="t('Dismiss')"><svg class="i"><use href="#i-x"/></svg></button>
+          <button type="button" class="btn ghost icon sm" x-show="upd.update && !upd.restart_required" @click="dismissUpdate()" :title="t('Dismiss')" :aria-label="t('Dismiss')"><svg class="i"><use href="#i-x"/></svg></button>
         </div>
       </div>
     </template>
+    <!-- after an update: changelog of this version -->
+    <div class="whatsnew" x-show="upd.whats_new && !notesAcked" x-cloak>
+      <div class="card" role="dialog" aria-modal="true" :aria-label="t('What\'s new')">
+        <div class="card-head"><div class="grow"><h2 x-text="t('What\'s new in v{v}', {v: upd.whats_new?.version})"></h2>
+          <p class="small muted" x-text="t('ACS was updated. Here is what changed.')"></p></div></div>
+        <ul style="margin:0 0 14px;padding-left:18px"><template x-for="p in (upd.whats_new?.points||[])"><li x-text="p" style="margin:4px 0"></li></template></ul>
+        <div class="actions" style="justify-content:flex-end"><button class="btn primary" @click="ackWhatsNew()"><span x-t>Got it</span></button></div>
+      </div>
+    </div>
     <!-- ===================================================== STUDIO -->
     <section class="page" x-show="route.page==='studio'">
       <div class="page-head">
@@ -989,7 +1039,7 @@
                     </template>
                   </div></div>
                 <div class="field"><label><span x-t>Length</span></label>
-                  <select x-select x-model.number="form.duration"><template x-for="d in [15,30,45,60,90,120,180,300,600,900,1200]"><option :value="d" x-text="d<60 ? d+t(' seconds') : (d/60)+t(' min')" :selected="d===form.duration"></option></template></select>
+                  <select x-select x-model.number="form.duration"><template x-for="d in [15,25,30,45,60,90,120,180,300,600,900,1200]"><option :value="d" x-text="d<60 ? d+t(' seconds') : (d/60)+t(' min')" :selected="d===form.duration"></option></template></select>
                   <p class="hint" x-show="form.duration > 180 && form.engine === 'classic'" x-text="t('Quick writes it in chapters, each opening with a title card.')"></p>
                   <p class="hint warn" x-show="form.duration > 180 && form.engine === 'motion'" x-text="t(longMotionText(), longMotionVars(form.duration))"></p></div>
               </div>
@@ -2612,6 +2662,11 @@
               <span class="grow"><span class="t">GitHub</span><span class="d" x-text="github.connected ? github.login + ' · ' + t('private repositories too') : t('Public repositories work without connecting')"></span></span>
               <span class="dot" :class="{ok: github.connected}"></span><svg class="i chev"><use href="#i-right"/></svg>
             </button>
+            <button type="button" class="crow" @click="openConn('mcp')">
+              <span class="ctile"><svg class="i"><use href="#i-link"/></svg></span>
+              <span class="grow"><span class="t"><span x-t>MCP</span></span><span class="d" x-text="mcpStatus()"></span></span>
+              <span class="dot" :class="{ok: status.mcp?.ok}"></span><svg class="i chev"><use href="#i-right"/></svg>
+            </button>
             <button type="button" class="crow" @click="openConn('updates')">
               <span class="ctile"><svg class="i"><use href="#i-update"/></svg></span>
               <span class="grow"><span class="t"><span x-t>Updates</span></span><span class="d" x-text="updateStatus()"></span></span>
@@ -3195,6 +3250,7 @@
                       <button class="btn" @click="useApiKey()" :disabled="!apiKey.trim() || savingKey"><span class="spin" x-show="savingKey"></span><span x-t>Use key</span></button></div></div>
                 </div>
                 <p class="hint"><span x-t>Examples: Ollama http://127.0.0.1:11434/v1 · OpenAI https://api.openai.com/v1 · any OpenAI-compatible proxy.</span></p>
+                <button class="btn" @click="rescanAi()"><span x-t>Scan again</span></button>
                 <button class="btn ghost sm" x-show="switching" @click="switching=false"><span x-t>Cancel</span></button>
               </div>
             </template>
@@ -3335,6 +3391,14 @@
               </div>
             </template>
       </div>
+      <div x-show="conn==='mcp'" class="stack">
+        <p class="small muted" x-text="mcpStatus()"></p>
+        <ul class="dlist" x-show="status.mcp?.servers?.length">
+          <template x-for="s in (status.mcp?.servers||[])" :key="s.name"><li x-text="s.name + (s.file ? ' · ' + s.file : '')"></li></template>
+        </ul>
+        <p class="hint"><span x-t>ACS lists MCP servers found in local config files on this computer. It does not start those programs, and it does not send that list to the internet. Video generation still uses your OpenAI-compatible AI endpoint.</span></p>
+        <button class="btn" @click="rescanAi()"><span x-t>Scan again</span></button>
+      </div>
       <div x-show="conn==='updates'" class="stack">
         <div class="account"><span class="avatar lg"><svg class="i"><use href="#i-update"/></svg></span>
           <div class="grow"><div class="t" x-text="'ACS v' + upd.current"></div>
@@ -3350,8 +3414,11 @@
             </div>
           </div>
         </template>
+        <p class="hint" x-show="upd.restart_required"><span x-t>Update downloaded — restart ACS to finish</span></p>
+        <p class="hint" x-show="upd.phase==='downloading'" x-text="t('Downloading update v{v}…', {v: upd.latest?.version || ''})"></p>
+        <div class="actions"><button class="btn" @click="checkUpdatesNow()"><span x-t>Check now</span></button></div>
         <div class="field"><label class="toggle"><input type="checkbox" :checked="upd.enabled" @change="setUpdateCheck($event.target.checked)"><span x-t>Tell me when a new version is out</span></label>
-          <p class="hint"><span x-t>Once a day at most, ACS asks GitHub for its latest release. Nothing about you or your videos is sent.</span></p></div>
+          <p class="hint"><span x-t>While ACS is open, it checks for a newer version, downloads it in the background, and asks you to restart to finish. Nothing about you or your videos is sent.</span></p></div>
       </div>
     </div>
   </div>
@@ -3599,7 +3666,8 @@ function parseRoute(pathname) {
 
 function app() {
   return {
-    ready: false, route: { page:'studio', id:null, sub:null }, lang: 'en', theme: 'system',
+    ready: false, route: { page:'studio', id:null, sub:null }, lang: 'en', theme: 'system', langOpen: false, notesAcked: false,
+    uiLangs: [{code:'fr', flag:'🇫🇷', name:'Français'}, {code:'en', flag:'🇬🇧', name:'English'}, {code:'vi', flag:'🇻🇳', name:'Tiếng Việt'}],
     languages: ['English','Vietnamese','Spanish','Portuguese','French','German','Italian','Indonesian'],
     status: {}, cl: {}, cfg: { claude:{}, footage:{} },
     projects: [], voices: {}, ideas: [], autopilot: {}, autoForm: { niche:'' },
@@ -3655,14 +3723,24 @@ function app() {
 
     // ------------------------------------------------ language & theme
     t(key, vars) { return tr(key, vars); },
+    langFlag() { return (this.uiLangs.find(l => l.code === this.lang) || this.uiLangs[1]).flag; },
+    needConnectAi() { return this.status.need_ai === true || (this.status.ai && this.status.ai.connected === false); },
+    mcpStatus() {
+      const m = this.status.mcp;
+      if (!m) return this.t('Checking…');
+      if (m.ok) return this.t('{n} local MCP server(s)', {n: m.count});
+      return this.t('No local MCP config found');
+    },
     async setLang(lang) {
+      if (!['fr','en','vi'].includes(lang)) lang = 'en';
       if (lang !== 'en') {
         const dict = await fetch(`/static/locales/${lang}.json`, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null);
         if (!dict) { lang = 'en'; } else Alpine.store('i18n').dict = dict;
-      }
+      } else Alpine.store('i18n').dict = {};
       Alpine.store('i18n').lang = lang; this.lang = lang;
       document.documentElement.lang = lang;
       try { localStorage.setItem('autoclip.lang', lang); } catch {}
+      this.api('/api/ui/lang', { method:'PUT', body:{ lang } }).catch(() => {});
       this.setTitle();
     },
     setTheme(theme) {
@@ -3837,10 +3915,15 @@ function app() {
     // ------------------------------------------------ boot & polling
     async init() {
       this.route = parseRoute(location.pathname);
-      let lang = 'en', theme = 'system';
-      try { lang = localStorage.getItem('autoclip.lang') || (navigator.language || '').slice(0, 2); theme = localStorage.getItem('autoclip.theme') || 'system'; } catch {}
+      let lang = '', theme = 'system', savedLang = '';
+      try { savedLang = localStorage.getItem('autoclip.lang') || ''; theme = localStorage.getItem('autoclip.theme') || 'system'; } catch {}
       this.setTheme(theme);
-      await this.setLang(lang === 'vi' ? 'vi' : 'en');
+      if (['fr','en','vi'].includes(savedLang)) lang = savedLang;
+      else {
+        const boot = await this.api('/api/autoconfig').catch(() => null);
+        lang = (boot && boot.lang) || (navigator.language || '').slice(0, 2) || 'en';
+      }
+      await this.setLang(['fr','en','vi'].includes(lang) ? lang : 'en');
       const q = new URLSearchParams(location.search);
       if (q.get('connected')) this.say(this.t('{name} connected', {name: q.get('connected')}));
       if (q.get('error')) this.say(q.get('error'), true);
@@ -3869,6 +3952,7 @@ function app() {
       window.addEventListener('beforeunload', e => { if (this.dirty || this.brandDirty) { e.preventDefault(); e.returnValue = ''; } });
       await this.loadComposer();
       this.loadUpdates();  // may ask GitHub (5 s at most); the page doesn't wait for it
+      setInterval(() => { if (!document.hidden) this.loadUpdates(); }, 8000);
       await Promise.all([this.refreshStatus(), this.loadProjects(), this.loadAutopilot(), this.loadVoices(this.form.language), this.loadLocalVoice(), this.loadBrands(), this.loadTemplates(), this.loadRefs(), this.loadMotion(), this.loadModels(), this.loadUsage(), this.loadWorkspaces(), this.loadLeftovers(), this.loadGithub(), this.loadStyles(), this.loadPlaybooks(), this.loadMusic(),
         this.api('/api/settings').then(s => { if (s) this.cfg = s; }).catch(() => {})]);
       // Plan limits move while videos render: keep the Usage page current.
@@ -4062,6 +4146,7 @@ function app() {
         footage: ['Stock footage', 'Real video clips behind each scene. Without a key, scenes use animated backgrounds in your brand colors.'],
         github: ['GitHub', 'Pick repositories when creating videos and import brand kits from them. Public repositories work without connecting.'],
         updates: ['Updates', 'The version of ACS you have, and whether a newer one is out.'],
+        mcp: ['MCP', 'Local MCP servers ACS found on this computer.'],
       }[k] || ['', ''];
       return { title: this.t(info[0]), desc: this.t(info[1]) };
     },
@@ -5327,16 +5412,20 @@ function app() {
     async loadGithub() { this.github = await this.api('/api/github').catch(() => this.github); },
     // ------------------------------------------------ new version notice (app/updates.py)
     async loadUpdates() { const u = await this.api('/api/updates').catch(() => null); if (u) this.upd = u; },
+    async ackWhatsNew() { this.notesAcked = true; await this.api('/api/updates/ack', { method:'POST' }).catch(() => {}); if (this.upd) this.upd.whats_new = null; },
+    async checkUpdatesNow() { const u = await this.run(() => this.api('/api/updates/check', { method:'POST' })); if (u) this.upd = u; },
+    async rescanAi() { await this.run(() => this.api('/api/autoconfig', { method:'POST' }), this.t('Scan finished')); await this.refreshStatus(); },
     updateStatus() {
       const u = this.upd;
       if (!u.enabled) return this.t('Off · you have v{v}', {v: u.current});
+      if (u.restart_required) return this.t('Update downloaded — restart ACS to finish');
+      if (u.phase === 'downloading') return this.t('Downloading update v{v}…', {v: u.latest?.version || ''});
       if (u.update) return this.t('New version v{v} · you have v{c}', {v: u.latest.version, c: u.current});
       return this.t('Up to date · v{v}', {v: u.current}) + (u.checked_at ? ' · ' + this.t('checked {when}', {when: this.ago(u.checked_at)}) : '');
     },
     updateHow() {  // fixed markup; only the release link comes from GitHub, and it's escaped
       const url = String(this.upd.latest?.url || CHANGELOG_URL).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-      return this.t('To update, stop ACS (Ctrl+C), run {pull} in its folder, then start it again with {start} (Windows: {cmd}).',
-        {pull: '<code>git pull</code>', start: '<code>./start.sh</code>', cmd: '<code>start.cmd</code>'})
+      return this.t('ACS downloads the update while you work. Restart to finish.')
         + ` <a href="${url}" target="_blank" rel="noopener">${this.t('Release notes')}</a>`;
     },
     async dismissUpdate() {

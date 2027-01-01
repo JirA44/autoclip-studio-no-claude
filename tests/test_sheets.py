@@ -363,6 +363,9 @@ def test_api_refuses_rows_with_errors_and_asks_for_claude_only_when_needed(tpl, 
     monkeypatch.delenv("AI_MOCK", raising=False)
     monkeypatch.delenv("AUTOCLIP_FORCE_MOCK", raising=False)
     monkeypatch.delenv("AI_BASE_URL", raising=False)
+    from app import ai_provider as ai
+    monkeypatch.setattr(ai, "DEFAULT_BASE_URL", "")
+    monkeypatch.setattr(ai, "_saved_local", lambda: {})
     client.post(f"/api/templates/{tid}/sheet/parse", data={"text": "Step,Tên món,Price\nStep 2,Rest,4\n"})
     r = client.post(f"/api/templates/{tid}/sheet/make", json={})
     detail = r.json()["detail"]

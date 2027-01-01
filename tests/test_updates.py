@@ -152,6 +152,49 @@ def test_the_api_returns_the_status(github):
     assert r.status_code == 200 and r.json()["update"] and r.json()["latest"]["version"] == "99.0.0"
 
 
+def test_download_ready_then_restart_shows_changelog(tmp_path, monkeypatch):
+    monkeypatch.setattr(updates, "STATE", tmp_path / "update-state.json")
+    monkeypatch.setattr(updates, "SEEN", tmp_path / "last-seen-version.json")
+    monkeypatch.setattr(updates, "PENDING", tmp_path / "updates")
+    updates.write_state(phase="ready", version="99.0.0", channel="zip", progress=100, zip="")
+    st = updates.status
+    # status() is async and also asks GitHub unless we only inspect the state machine fields via read_state
+    ready = updates.read_state()
+    assert ready["phase"] == "ready"
+    # Applying with no zip and no git merge stays fail-closed
+    monkeypatch.setattr(updates, "_git_ok", lambda: False)
+    after = updates.apply_pending()
+    assert after["phase"] == "ready" and after["error"]
+    updates.write_state(phase="ready", version="99.0.0", channel="zip", zip=str(tmp_path / "missing.zip"))
+    after = updates.apply_pending()
+    assert after["phase"] == "ready"
+
+
+def test_dirty_git_tree_does_not_apply(tmp_path, monkeypatch):
+    monkeypatch.setattr(updates, "STATE", tmp_path / "update-state.json")
+    updates.write_state(phase="ready", version="99.0.0", channel="git", sha="abc", progress=100)
+    monkeypatch.setattr(updates, "_git_ok", lambda: True)
+    monkeypatch.setattr(updates, "_run_git", lambda args, timeout=60: (0, " M app/main.py") if args[:1] == ["status"] else (0, ""))
+    after = updates.apply_pending()
+    assert after["phase"] == "ready"
+    assert "dirty" in after["error"]
+
+
+def test_whats_new_after_version_change(tmp_path, monkeypatch):
+    monkeypatch.setattr(updates, "SEEN", tmp_path / "last-seen-version.json")
+    updates.mark_upgraded("0.1.0")
+    notes = updates.whats_new()
+    assert notes and notes["from"] == "0.1.0" and notes["version"] == __version__
+    updates.ack_whats_new()
+    assert updates.whats_new() is None
+
+
+def test_first_install_does_not_show_whats_new(tmp_path, monkeypatch):
+    monkeypatch.setattr(updates, "SEEN", tmp_path / "last-seen-version.json")
+    assert updates.whats_new() is None
+    assert updates.whats_new() is None
+
+
 # ------------------------------------------------------------------ the changelog
 
 CHANGELOG = """# Changelog

@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field
 
 import edge_tts
 
-from . import activity, audio, brands, channels, claude, compose, context, covers, db, design, dub, editor, formats, leftovers, localvoice, playbooks, sheets, styles, motion, pipeline, references, render, settings, share, template_files, templates, tts, updates, usage
+from . import activity, audio, autoconfig, brands, channels, claude, compose, context, covers, db, design, discover, dub, editor, formats, leftovers, localvoice, playbooks, sheets, styles, motion, pipeline, references, render, settings, share, template_files, templates, tts, updates, usage
 from .config import DATA_DIR, ROOT, VIDEOS_DIR
 
 logging.basicConfig(level=logging.INFO)
@@ -27,9 +27,13 @@ logging.basicConfig(level=logging.INFO)
 async def lifespan(app: FastAPI):
     db.init()
     settings.migrate()
+    import os
+    autoconfig.apply_saved_ai_to_env()
+    # First-run defaults + local AI/MCP scan. Tests set ACS_OFFLINE=1 and skip the network.
+    if os.environ.get("ACS_OFFLINE") != "1":
+        await asyncio.to_thread(autoconfig.run, start_ollama=True)
     # Bootstrap BYO AI when env is ready (no Claude Agent SDK login).
     from . import ai_provider as ai
-    import os
 
     avail = ai.available()
     if avail["ok"]:
@@ -49,8 +53,13 @@ async def lifespan(app: FastAPI):
     references.interrupted()
     templates.interrupted()
     task = asyncio.create_task(pipeline.autopilot_loop())
+    upd_task = None
+    if os.environ.get("ACS_OFFLINE") != "1":
+        upd_task = asyncio.create_task(updates.background_loop())
     yield
     task.cancel()
+    if upd_task:
+        upd_task.cancel()
     render.kill_running()
     claude.login_cancel()
 
@@ -167,12 +176,36 @@ class SourceIn(BaseModel):
 @app.get("/api/status")
 async def status():
     claude_s = await asyncio.to_thread(claude.auth_status)
+    ai_s = await asyncio.to_thread(discover.public_status)
     return {
         "claude": claude_s,
         "footage": render.footage_status(),
         "voice": tts.status(),
         "motion": motion.status(),
+        "ai": ai_s,
+        "mcp": ai_s.get("mcp"),
+        "need_ai": ai_s.get("need_connect"),
     }
+
+
+@app.get("/api/autoconfig")
+def get_autoconfig():
+    return {**autoconfig.public(), "discover": discover.public_status()}
+
+
+@app.post("/api/autoconfig")
+async def run_autoconfig():
+    report = await asyncio.to_thread(autoconfig.run, start_ollama=True)
+    return {**report, "discover": discover.public_status()}
+
+
+@app.put("/api/ui/lang")
+def put_ui_lang(value=Body(...)):
+    lang = str((value or {}).get("lang") or "").strip().lower()
+    if lang not in autoconfig.UI_LANGS:
+        raise HTTPException(400, "lang must be fr, en or vi")
+    settings.put("ui", {**settings.get("ui"), "lang": lang})
+    return {"ok": True, "lang": lang}
 
 
 @app.get("/api/settings")
@@ -205,6 +238,22 @@ async def put_settings(section: str, value=Body(...)):
 @app.get("/api/updates")
 async def update_status():
     """This version and, when checking is on, a newer release (GitHub asked at most once a day)."""
+    return await updates.status()
+
+
+@app.post("/api/updates/ack")
+def ack_update_notes():
+    updates.ack_whats_new()
+    return {"ok": True}
+
+
+@app.post("/api/updates/check")
+async def force_update_check():
+    """Ask now (still fail-closed offline) and start a background download when a newer version exists."""
+    import os
+    if os.environ.get("ACS_OFFLINE") == "1":
+        return await updates.status()
+    await updates.background_tick()
     return await updates.status()
 
 
