@@ -43,7 +43,7 @@ AI_MOCK=1 ./start.sh --no-browser
 
 - Click the **flag** next to ACS to switch **French / English / Vietnamese**. The choice is remembered.
 - First start configures language and, when `.env` has no `AI_BASE_URL`, a local model ACS can reach on this computer (`127.0.0.1` only).
-- While ACS is open it can check and **download updates in the background**. Restart to finish. After an upgrade, **What's new** lists this version.
+- While ACS is open it can check and **download updates in the background**, at most once a day. The Updates panel shows the last successful check; a failed attempt is listed separately. **Check now** asks immediately. Restart to finish. After an upgrade, **What's new** lists this version.
 - If no AI is reachable, the UI shows **Connect your AIs**. Connections lists MCP names found on this computer (names only; nothing is started or uploaded). Status and the banner follow a live probe; Scan again retries Ollama.
 
 Details: [docs/AUTO.md](docs/AUTO.md). French: [README_FR.md](README_FR.md).

@@ -101,21 +101,47 @@ async def _fetch():
         return r.json()
 
 
-async def check(now: float | None = None) -> dict:
-    """The cached answer `{checked_at, latest}`, asked again from GitHub when it's a day old. Never raises."""
+def _ok_at(cache: dict):
+    """Last successful GitHub answer. Older cache files only stored `checked_at`."""
+    ok = cache.get("ok_at")
+    if isinstance(ok, (int, float)):
+        return ok
+    checked = cache.get("checked_at")
+    if cache.get("failed"):
+        return None
+    return checked if isinstance(checked, (int, float)) else None
+
+
+def _notice(cache: dict) -> dict:
+    checked = cache.get("checked_at")
+    return {
+        "checked_at": checked if isinstance(checked, (int, float)) else None,
+        "ok_at": _ok_at(cache),
+        "failed": bool(cache.get("failed")),
+        "latest": _clean(cache.get("latest")),
+    }
+
+
+async def check(now: float | None = None, force: bool = False) -> dict:
+    """The cached answer `{checked_at, ok_at, failed, latest}`.
+
+    GitHub is asked again when the last *attempt* is a day old, unless `force`
+    (the Check now button). A failed attempt still waits a day so ACS does not
+    hammer GitHub; `ok_at` stays the last successful check.
+    """
     now = time.time() if now is None else now
     async with _lock:
         cache = _read_cache()
         checked = cache.get("checked_at")
-        if isinstance(checked, (int, float)) and 0 <= now - checked < EVERY:  # a clock set back asks again
-            return {"checked_at": checked, "latest": _clean(cache.get("latest"))}
+        if not force and isinstance(checked, (int, float)) and 0 <= now - checked < EVERY:  # a clock set back asks again
+            return _notice(cache)
         try:
-            cache = {"checked_at": now, "latest": pick_latest(await _fetch())}
+            cache = {**cache, "checked_at": now, "ok_at": now, "failed": False, "latest": pick_latest(await _fetch())}
         except Exception as e:  # offline, timeout, rate limit, bad JSON: keep what we knew, try tomorrow
             log.info("update check failed: %s", e)
-            cache = {"checked_at": now, "latest": _clean(cache.get("latest")), "failed": True}
+            cache = {**cache, "checked_at": now, "ok_at": _ok_at(cache), "failed": True, "latest": _clean(cache.get("latest"))}
         _write_cache(cache)
-        return cache
+        return _notice(cache)
 
 
 def _read_json(path, default):
@@ -401,8 +427,11 @@ def apply_pending() -> dict:
     return read_state()
 
 
-async def background_tick():
-    """While ACS is open: look for a newer version and download it. Applying waits for a restart."""
+async def background_tick(force: bool = False):
+    """While ACS is open: look for a newer version and download it. Applying waits for a restart.
+
+    Automatic looks stay on the daily cap. `force` is only for Check now.
+    """
     import os
     if os.environ.get("ACS_OFFLINE") == "1":
         return
@@ -412,6 +441,14 @@ async def background_tick():
     st = read_state()
     if st["phase"] in ("downloading", "ready", "applying"):
         return
+    now = time.time()
+    async with _lock:
+        cache = _read_cache()
+        last_tick = cache.get("tick_at")
+        if not force and isinstance(last_tick, (int, float)) and 0 <= now - last_tick < EVERY:
+            return
+        cache["tick_at"] = now
+        _write_cache(cache)
     write_state(phase="checking", error="")
     offer = await find_offer()
     if not offer:
@@ -432,7 +469,7 @@ async def background_loop():
         except Exception as e:
             log.info("background update: %s", e)
             write_state(phase="error", error="check failed")
-        await asyncio.sleep(15 * 60)
+        await asyncio.sleep(EVERY)  # at most once a day; Check now still forces a look
 
 
 async def status(now: float | None = None) -> dict:
@@ -440,7 +477,8 @@ async def status(now: float | None = None) -> dict:
     cfg = settings.get("updates")
     st = read_state()
     notes = whats_new()
-    out = {"current": __version__, "enabled": bool(cfg["check"]), "checked_at": None, "latest": None,
+    out = {"current": __version__, "enabled": bool(cfg["check"]), "checked_at": None, "ok_at": None,
+           "check_failed": False, "latest": None,
            "update": False, "dismissed": False, "phase": st["phase"], "progress": st["progress"],
            "restart_required": st["phase"] == "ready", "channel": st["channel"], "error": st["error"],
            "whats_new": notes}
@@ -449,6 +487,8 @@ async def status(now: float | None = None) -> dict:
     cache = await check(now)
     latest = cache.get("latest")
     out["checked_at"] = cache.get("checked_at")
+    out["ok_at"] = cache.get("ok_at")
+    out["check_failed"] = bool(cache.get("failed"))
     if latest and newer(latest["version"], __version__):
         out |= {"latest": latest, "update": True, "dismissed": cfg["dismissed"] == latest["version"]}
     elif st["phase"] in ("available", "downloading", "ready") and st.get("version") and newer(st["version"], __version__):

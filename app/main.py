@@ -259,7 +259,8 @@ async def force_update_check():
     import os
     if os.environ.get("ACS_OFFLINE") == "1":
         return await updates.status()
-    await updates.background_tick()
+    await updates.check(force=True)
+    await updates.background_tick(force=True)
     return await updates.status()
 
 

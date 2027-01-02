@@ -77,7 +77,7 @@ def test_a_newer_release_shows_with_its_points(github):
     s = _status()
     assert s["current"] == __version__ and s["enabled"] and s["update"] and not s["dismissed"]
     assert s["latest"]["version"] == "99.0.0" and s["latest"]["points"][0].startswith("Faster renders")
-    assert s["checked_at"] == T0
+    assert s["checked_at"] == T0 and s["ok_at"] == T0 and not s["check_failed"]
 
 
 def test_the_same_or_an_older_release_is_not_an_update(github):
@@ -95,6 +95,16 @@ def test_github_is_asked_at_most_once_a_day(github):
     assert _status(T0 + DAY)["latest"]["version"] == "99.1.0"
     assert github.calls == 2
     assert updates.CACHE.exists()  # kept in DATA_DIR, so a restart doesn't ask again
+
+
+def test_check_now_asks_github_again_the_same_day(github):
+    github.releases = [_release("v99.0.0")]
+    assert _status(T0)["ok_at"] == T0
+    github.releases = [_release("v99.1.0")]
+    forced = asyncio.run(updates.check(T0 + 60, force=True))
+    assert github.calls == 2 and forced["ok_at"] == T0 + 60 and forced["latest"]["version"] == "99.1.0"
+    assert _status(T0 + 120)["latest"]["version"] == "99.1.0"
+    assert github.calls == 2
 
 
 def test_a_clock_set_back_asks_again(github):
@@ -117,6 +127,7 @@ def test_offline_or_an_error_is_silent_and_waits_a_day(github, error):
     github.error = error
     s = _status(T0)
     assert s["enabled"] and not s["update"] and s["latest"] is None
+    assert s["check_failed"] and s["ok_at"] is None and s["checked_at"] == T0
     _status(T0 + 3600)
     assert github.calls == 1
 
@@ -127,6 +138,7 @@ def test_offline_keeps_the_release_it_already_knew(github):
     github.error = httpx.ConnectError("offline")
     s = _status(T0 + DAY + 1)
     assert github.calls == 2 and s["update"] and s["latest"]["version"] == "99.0.0"
+    assert s["check_failed"] and s["ok_at"] == T0 and s["checked_at"] == T0 + DAY + 1
 
 
 def test_a_broken_cache_file_is_asked_again(github):

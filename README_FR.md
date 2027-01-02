@@ -46,7 +46,7 @@ set AI_MOCK=1
 
 - Cliquez le **drapeau** à côté d’ACS pour choisir **français / anglais / vietnamien**. Le choix est mémorisé.
 - Le premier démarrage règle la langue et, si `.env` n’a pas `AI_BASE_URL`, un modèle local joignable (`127.0.0.1` seulement).
-- Tant qu’ACS est ouvert, il peut chercher et **télécharger une mise à jour en arrière-plan**. Redémarrez pour terminer. Après coup, **Nouveautés** affiche cette version.
+- Tant qu’ACS est ouvert, il peut chercher et **télécharger une mise à jour en arrière-plan**, au plus une fois par jour. Le panneau Mises à jour affiche le dernier contrôle réussi ; une tentative échouée est indiquée à part. **Vérifier maintenant** interroge tout de suite. Redémarrez pour terminer. Après coup, **Nouveautés** affiche cette version.
 - Si aucune IA n’est joignable, l’UI affiche **Connectez vos IA**. Connexions liste les noms MCP trouvés sur cet ordinateur (noms seulement ; rien n’est lancé ni envoyé). Le statut et le bandeau suivent une sonde réelle ; Scanner à nouveau relance Ollama.
 
 Détails : [docs/AUTO.md](docs/AUTO.md). English: [README.md](README.md).

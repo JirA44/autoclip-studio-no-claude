@@ -2,6 +2,12 @@
 
 What's new in **ACS** (generative short studio), newest first. Fork of [OpenYard AutoClip Studio](https://github.com/openyard-cloud/autoclip-studio). ACS is not a long-video clipper. Releases: [JirA44/autoclip-studio-no-claude](https://github.com/JirA44/autoclip-studio-no-claude/releases). To update, see the README.
 
+## Fork — French studio and honest update times — 2027-01-02
+
+- The French UI now covers the composer, video types, Connections leftovers, and the editor progress lines that were still English.
+- Public composer copy says ACS / your AI, not a Claude login.
+- Updates show the last successful check, and separately a failed attempt. Automatic GitHub looks stay at most once a day. **Check now** still asks immediately.
+
 ## Fork — live AI status — 2027-01-02
 
 - Connections and **Connect your AIs** follow whether the endpoint actually answers. A configured URL is not treated as connected when Ollama is down.

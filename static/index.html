@@ -939,10 +939,10 @@
       <!-- The project's idea board: Claude suggests what the series covers next; an approved idea becomes the video -->
       <div class="card iboard" x-show="ws()">
         <div class="card-head"><div class="grow"><h2><span x-t>Next in this project</span></h2>
-          <p x-text="t('Ask Claude what this series should cover next, knowing the videos it already has. Review an idea, then approve it to make the video.')"></p></div></div>
+          <p x-text="t('Ask your AI what this series should cover next, knowing the videos it already has. Review an idea, then approve it to make the video.')"></p></div></div>
         <div class="iask">
           <input x-model="ideaAsk.hint" maxlength="300" :placeholder="t('Optional: what you want next, e.g. the next rule: faults on the serve')" @keydown.enter="askIdeas()">
-          <button class="btn" @click="askIdeas()" :disabled="ideaAsk.busy || !status.claude?.ok"><span class="spin" x-show="ideaAsk.busy"></span><svg class="i" x-show="!ideaAsk.busy"><use href="#i-star"/></svg><span x-t>Ask Claude for ideas</span></button>
+          <button class="btn" @click="askIdeas()" :disabled="ideaAsk.busy || !status.claude?.ok"><span class="spin" x-show="ideaAsk.busy"></span><svg class="i" x-show="!ideaAsk.busy"><use href="#i-star"/></svg><span x-t>Ask your AI for ideas</span></button>
         </div>
         <div class="ideas" x-show="openIdeas().length || ideaAsk.busy">
           <template x-if="ideaAsk.busy"><div class="idea skel"><span class="sk" style="width:70%"></span><span class="sk"></span><span class="sk" style="width:55%"></span></div></template>
@@ -981,13 +981,13 @@
               <span class="filechip" x-show="form.github_repo"><svg class="i" style="width:13px;height:13px"><use href="#i-github"/></svg><span class="n" x-text="form.github_repo"></span><button type="button" class="x" @click="form.github_repo=''" :title="t('Remove')">✕</button></span>
             </div>
             <div class="cbar">
-              <label class="btn ghost sm uploadbtn" :title="t('Optional: articles, notes, product docs or transcripts — or a GitHub repository — for Claude to base the script on.')"><span class="spin" x-show="uploadingContext"></span><svg class="i" x-show="!uploadingContext"><use href="#i-clip"/></svg><span x-t>Add context files</span>
+              <label class="btn ghost sm uploadbtn" :title="t('Optional: articles, notes, product docs or transcripts — or a GitHub repository — for your AI to base the script on.')"><span class="spin" x-show="uploadingContext"></span><svg class="i" x-show="!uploadingContext"><use href="#i-clip"/></svg><span x-t>Add context files</span>
                 <input type="file" multiple :accept="contextAccept" @change="addFormContext($event)"></label>
-              <button type="button" class="btn ghost sm" @click="suggestHooks()" :disabled="hooks.loading || form.topic.trim().length < 3 || !status.claude?.ok" :title="t('Claude suggests 3 opening lines')"><span class="spin" x-show="hooks.loading"></span><svg class="i" x-show="!hooks.loading"><use href="#i-star"/></svg><span x-t>Suggest hooks</span></button>
+              <button type="button" class="btn ghost sm" @click="suggestHooks()" :disabled="hooks.loading || form.topic.trim().length < 3 || !status.claude?.ok" :title="t('Your AI suggests 3 opening lines')"><span class="spin" x-show="hooks.loading"></span><svg class="i" x-show="!hooks.loading"><use href="#i-star"/></svg><span x-t>Suggest hooks</span></button>
               <button type="button" class="btn ghost sm ghbtn" aria-haspopup="listbox" :aria-expanded="String(ghPick.open)" @click="ghOpen($el)"><svg class="i"><use href="#i-github"/></svg><span x-text="form.github_repo ? t('Change repository') : t('GitHub repository')"></span></button>
-              <label class="toggle small planchip" :title="t('Claude proposes the idea first (title, opening line, scene by scene); you approve it before anything is made')"><input type="checkbox" x-model="form.plan"><span x-t>Plan the idea first</span></label>
+              <label class="toggle small planchip" :title="t('Your AI proposes the idea first (title, opening line, scene by scene); you approve it before anything is made')"><input type="checkbox" x-model="form.plan"><span x-t>Plan the idea first</span></label>
               <span class="grow"></span>
-              <button type="button" class="mpchip" x-show="!wsTemplate()" aria-haspopup="menu" :aria-expanded="String(mp.open && mp.key==='form')" :title="t('Claude model and effort for this video')" @click="mpOpen('form', $el)"><span x-text="modelShort(mpModel('form'))"></span><span class="e" x-text="effortShort(mpEffort('form'))"></span><svg class="i"><use href="#i-down"/></svg></button>
+              <button type="button" class="mpchip" x-show="!wsTemplate()" aria-haspopup="menu" :aria-expanded="String(mp.open && mp.key==='form')" :title="t('AI model and effort for this video')" @click="mpOpen('form', $el)"><span x-text="modelShort(mpModel('form'))"></span><span class="e" x-text="effortShort(mpEffort('form'))"></span><svg class="i"><use href="#i-down"/></svg></button>
               <button class="btn primary" @click="create()" :disabled="!canCreate()" :title="t('Create video') + ' (⌘/Ctrl + Enter)'">
                 <span class="spin" x-show="creating"></span><span x-text="creating ? t('Creating…') : t(form.plan ? 'Plan the video' : (wsTemplate() ? 'Make episode' : 'Create video'))"></span></button>
             </div>
@@ -1004,11 +1004,11 @@
           </div>
           <div class="notice info" style="margin-top:10px" x-show="form.github_repo">
             <svg class="i" style="margin-top:2px"><use href="#i-github"/></svg>
-            <div x-text="t('Claude reads {repo} on GitHub (description, README, latest release) and bases the video on it.', {repo: form.github_repo}) + (form.brand_id || ws()?.brand_id ? '' : ' ' + (brandForRepo(form.github_repo) ? t('Uses the {name} brand kit.', {name: brandForRepo(form.github_repo).name}) : t('Its brand kit (logo, colors, fonts) is built from the repository first.')))"></div>
+            <div x-text="t('ACS reads {repo} on GitHub (description, README, latest release) and bases the video on it.', {repo: form.github_repo}) + (form.brand_id || ws()?.brand_id ? '' : ' ' + (brandForRepo(form.github_repo) ? t('Uses the {name} brand kit.', {name: brandForRepo(form.github_repo).name}) : t('Its brand kit (logo, colors, fonts) is built from the repository first.')))"></div>
           </div>
           <div class="notice info" style="margin-top:10px" x-show="topicDomain() && !form.brand_id && !(ws()?.brand_id) && !form.github_repo">
             <svg class="i" style="margin-top:2px"><use href="#i-link"/></svg>
-            <div x-text="brandForDomain(topicDomain()) ? t('Uses the {name} brand kit for {site}.', {name: brandForDomain(topicDomain()).name, site: topicDomain()}) : t('Claude will read {site} and build its brand kit (colors, fonts, logo, product images) before designing the video.', {site: topicDomain()})"></div>
+            <div x-text="brandForDomain(topicDomain()) ? t('Uses the {name} brand kit for {site}.', {name: brandForDomain(topicDomain()).name, site: topicDomain()}) : t('ACS will read {site} and build its brand kit (colors, fonts, logo, product images) before designing the video.', {site: topicDomain()})"></div>
           </div>
 
           <section class="csec">
@@ -1048,7 +1048,7 @@
                   <button type="button" class="stylepick" @click="openPlaybooks()">
                     <span class="sthumb"><template x-if="curPlaybook()?.poster"><img :src="curPlaybook().poster" alt=""></template>
                       <template x-if="!curPlaybook()?.poster"><svg class="i"><use href="#i-layers"/></svg></template></span>
-                    <span class="grow"><span class="t" x-text="curPlaybook() ? t(curPlaybook().name) : t('Any — Claude decides the structure')"></span>
+                    <span class="grow"><span class="t" x-text="curPlaybook() ? t(curPlaybook().name) : t('Any — ACS picks the structure')"></span>
                       <span class="d" x-text="curPlaybook() ? t(curPlaybook().tagline) : t('Explainer, how-to, top list, myth vs fact, product launch, timeline…')"></span></span>
                     <svg class="i chev"><use href="#i-right"/></svg>
                   </button></div>
@@ -1090,7 +1090,7 @@
                     <span x-text="b.name"></span></button>
                 </template>
               </div>
-              <p class="hint" x-show="form.brand_id"><span x-t>Claude follows the kit's tone and call to action; the video uses its colors, font, logo, intro/outro, music and b-roll.</span></p>
+              <p class="hint" x-show="form.brand_id"><span x-t>Your AI follows the kit's tone and call to action; the video uses its colors, font, logo, intro/outro, music and b-roll.</span></p>
             </div>
           </section>
 
@@ -1121,7 +1121,7 @@
                     <button type="button" class="btn sm" @click="nav('/connections'); openConn('audio')"><span x-t>Library</span></button></div></div>
                 <div class="field"><label><span x-t>Sound effects</span></label>
                   <label class="toggle cswitch"><input type="checkbox" :checked="form.sfx !== false" @change="form.sfx = $event.target.checked">
-                    <span class="small" x-t>Whooshes on cuts; Claude Motion adds pops, risers and impacts</span></label></div>
+                    <span class="small" x-t>Whooshes on cuts</span></label></div>
               </div>
             </div>
           </section>
@@ -1675,7 +1675,7 @@
                     </template>
                   </div>
                   <div class="actions" style="margin-top:12px;justify-content:space-between">
-                    <button type="button" class="mpchip" aria-haspopup="menu" :aria-expanded="String(mp.open && mp.key==='edit')" :title="t('Claude model and effort for this edit')" @click="mpOpen('edit', $el)"><span x-text="modelShort(mpModel('edit'))"></span><span class="e" x-text="effortShort(mpEffort('edit'))"></span><svg class="i"><use href="#i-down"/></svg></button>
+                    <button type="button" class="mpchip" aria-haspopup="menu" :aria-expanded="String(mp.open && mp.key==='edit')" :title="t('AI model and effort for this edit')" @click="mpOpen('edit', $el)"><span x-text="modelShort(mpModel('edit'))"></span><span class="e" x-text="effortShort(mpEffort('edit'))"></span><svg class="i"><use href="#i-down"/></svg></button>
                     <button class="btn primary" @click="rvApply()" :disabled="!rvPending() || rv.sending || isBusy(cur) || dirty || !status.claude?.ok">
                       <span class="spin" x-show="rv.sending"></span><svg class="i" x-show="!rv.sending"><use href="#i-star"/></svg>
                       <span x-text="rvPending() > 1 ? t('Apply {n} comments with Claude', {n: rvPending()}) : t('Apply with Claude')"></span></button>
@@ -1926,7 +1926,7 @@
 
     <!-- ===================================================== IDEAS -->
     <section class="page" x-show="route.page==='ideas'">
-      <div class="page-head"><div><h1><span x-t>Ideas</span></h1><p class="sub"><span x-t>Claude suggests topics for your niche, each with an opening hook.</span></p></div></div>
+      <div class="page-head"><div><h1><span x-t>Ideas</span></h1><p class="sub"><span x-t>Your AI suggests topics for your niche, each with an opening hook.</span></p></div></div>
       <div class="card">
         <fieldset :disabled="thinking || !status.claude?.ok">
           <div class="grid-3">
@@ -3129,7 +3129,7 @@
       <div class="stgrid">
         <button type="button" class="stcard" :class="!form.playbook_id && 'on'" @click="form.playbook_id=''; pbOpen=false">
           <span class="stimg"><svg class="i"><use href="#i-layers"/></svg></span>
-          <span class="stbody"><span class="t"><span x-t>Any — Claude decides the structure</span></span><span class="d"><span x-t>Claude picks a structure that fits the topic.</span></span></span>
+          <span class="stbody"><span class="t"><span x-t>Any — ACS picks the structure</span></span><span class="d"><span x-t>ACS picks a structure that fits the topic.</span></span></span>
         </button>
         <template x-for="p in pbList" :key="p.id">
           <button type="button" class="stcard" :class="form.playbook_id===p.id && 'on'" @click="form.playbook_id=p.id; pbOpen=false" :title="p.description">
@@ -3418,7 +3418,7 @@
         <p class="hint" x-show="upd.phase==='downloading'" x-text="t('Downloading update v{v}…', {v: upd.latest?.version || ''})"></p>
         <div class="actions"><button class="btn" @click="checkUpdatesNow()"><span x-t>Check now</span></button></div>
         <div class="field"><label class="toggle"><input type="checkbox" :checked="upd.enabled" @change="setUpdateCheck($event.target.checked)"><span x-t>Tell me when a new version is out</span></label>
-          <p class="hint"><span x-t>While ACS is open, it checks for a newer version, downloads it in the background, and asks you to restart to finish. Nothing about you or your videos is sent.</span></p></div>
+          <p class="hint"><span x-t>While ACS is open, it checks for a newer version at most once a day, downloads it in the background, and asks you to restart to finish. Check now asks immediately. Nothing about you or your videos is sent.</span></p></div>
       </div>
     </div>
   </div>
@@ -3694,7 +3694,7 @@ function app() {
     brandList: [], brand: null, brandBase: '', brandMissing: false, syncing: false,
     importer: { open:false, url:'', ref:'', busy:false, refs:null, refsLoading:false, refsError:'' }, newBrand: { open:false, name:'' },
     github: { connected:false, login:'' }, githubToken: '', githubSaving: false, githubRepos: [],
-    upd: { current:'', enabled:true, checked_at:null, latest:null, update:false, dismissed:false }, CHANGELOG_URL,
+    upd: { current:'', enabled:true, checked_at:null, ok_at:null, check_failed:false, latest:null, update:false, dismissed:false }, CHANGELOG_URL,
     creating: false, thinking: false, ideaForm: { niche:'', language:'English' },
     switching: false, claudeCode: '', apiKey: '', keyEdit: false, savingKey: false, footageEdit: false, footageKey: '', footageProvider: 'pixabay', savingFootage: false,
     cur: null, curMissing: false, tl: { captions:{}, scenes:[] }, baseTl: '', edTitle: '', baseTitle: '', preview: null, instruction: '',
@@ -5433,7 +5433,15 @@ function app() {
       if (u.restart_required) return this.t('Update downloaded — restart ACS to finish');
       if (u.phase === 'downloading') return this.t('Downloading update v{v}…', {v: u.latest?.version || ''});
       if (u.update) return this.t('New version v{v} · you have v{c}', {v: u.latest.version, c: u.current});
-      return this.t('Up to date · v{v}', {v: u.current}) + (u.checked_at ? ' · ' + this.t('checked {when}', {when: this.ago(u.checked_at)}) : '');
+      const ok = u.ok_at || (!u.check_failed && u.checked_at);
+      const bits = [this.t('Up to date · v{v}', {v: u.current})];
+      if (u.check_failed) {
+        if (ok) bits.push(this.t('last successful check {when}', {when: this.ago(ok)}));
+        if (u.checked_at) bits.push(this.t('last attempt failed {when}', {when: this.ago(u.checked_at)}));
+      } else if (ok) {
+        bits.push(this.t('checked {when}', {when: this.ago(ok)}));
+      }
+      return bits.join(' · ');
     },
     updateHow() {  // fixed markup; only the release link comes from GitHub, and it's escaped
       const url = String(this.upd.latest?.url || CHANGELOG_URL).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);

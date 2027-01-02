@@ -10,12 +10,12 @@ A first start should not require hunting through settings. Language, local model
 
 | Feature | Behaviour |
 |---|---|
-| Language flag | Sidebar flag switches `fr` / `en` / `vi`. English strings are the source keys. French lives in `static/locales/fr.json`, Vietnamese in `vi.json`. |
+| Language flag | Sidebar flag switches `fr` / `en` / `vi`. English strings are the source keys. French lives in `static/locales/fr.json`, Vietnamese in `vi.json`. Composer and Connections copy is translated; public labels say ACS / your AI. |
 | Autoconfig | First run stores UI language (OS if unset), default Connections sections, and a loopback AI endpoint when one answers. Later runs reuse the saved endpoint if `.env` is empty. |
 | Local AI | Probes only `127.0.0.1` / `localhost`. Typical ports: Ollama 11434, LM Studio 1234, llama.cpp 8080, LocalAI 8081, Jan 1337, GPT4All 4891. If Ollama is installed but stopped, ACS may start `ollama serve` on this computer. Probes retry once with a longer wait. Ollama counts as reachable when `/api/version` answers even if `/api/tags` is slow. |
 | MCP | Reads local MCP config files and lists server **names**. Commands and tokens are not shown, not executed, and not uploaded. |
 | Banner | If no mock, no reachable loopback model, and no configured remote BYO URL, the UI shows **Connect your AIs** (FR: **Connectez vos IA**). The banner stays hidden until the first `/api/status`. `/api/status` `claude.ok` matches live reachability. Scan again retries Ollama. |
-| Updates | Background check + download while ACS is open. Apply on next start. What's new dialog from `CHANGELOG.md`. Dirty git tree: fail closed. |
+| Updates | Background check + download while ACS is open, at most once a day. The panel shows the last successful check and, separately, a failed attempt. **Check now** forces one look. Apply on next start. What's new dialog from `CHANGELOG.md`. Dirty git tree: fail closed. |
 
 ## How
 
