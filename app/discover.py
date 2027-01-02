@@ -24,11 +24,18 @@ from .config import PORT, ROOT
 
 log = logging.getLogger("autoclip.discover")
 
-TIMEOUT = 0.45
-CONNECT_TIMEOUT = 0.25
-CACHE_FOR = 15.0
+# Closed ports still fail on CONNECT_TIMEOUT. An open but busy Ollama on Windows
+# needs a longer HTTP wait and one retry; 0.45 s flashed Connect your AIs.
+TIMEOUT = 4.0
+RETRY_TIMEOUT = 16.0
+CONNECT_TIMEOUT = 0.8
+CACHE_FOR = 12.0
+CACHE_FAIL_FOR = 5.0
 HTTP_TIMEOUT = httpx.Timeout(TIMEOUT, connect=CONNECT_TIMEOUT)
-_cache: dict = {"at": 0.0, "ai": None, "mcp": None}
+RETRY_HTTP_TIMEOUT = httpx.Timeout(RETRY_TIMEOUT, connect=CONNECT_TIMEOUT)
+_cache: dict = {"at": 0.0, "ai": None, "mcp": None, "ok": False}
+_reconnect_lock = threading.Lock()
+_reconnect_busy = False
 
 # Typical local OpenAI-compatible servers. ACS's own PORT is skipped so we never treat ourselves as a model host.
 PROBES = (
@@ -83,9 +90,9 @@ def _port_open(url: str) -> bool:
         return False
 
 
-def _http_json(url: str):
+def _http_json(url: str, timeout=None):
     try:
-        r = httpx.get(url, timeout=HTTP_TIMEOUT)
+        r = httpx.get(url, timeout=timeout or HTTP_TIMEOUT)
         if r.status_code >= 400:
             return None
         return r.json()
@@ -93,21 +100,32 @@ def _http_json(url: str):
         return None
 
 
+def _get_json_once(url: str, timeout: float, http_timeout) -> object:
+    # Hung listeners can ignore httpx timeouts on Windows; cap the wait on a daemon thread.
+    box: dict = {}
+
+    def _run():
+        box["v"] = _http_json(url, http_timeout)
+
+    th = threading.Thread(target=_run, daemon=True)
+    th.start()
+    th.join(timeout + 0.35)
+    return box.get("v")
+
+
 def _get_json(url: str):
     if not is_loopback_url(url):
         return None
     if not _port_open(url):
         return None
-    # Hung listeners can ignore httpx timeouts on Windows; cap the wait on a daemon thread.
-    box: dict = {}
-
-    def _run():
-        box["v"] = _http_json(url)
-
-    th = threading.Thread(target=_run, daemon=True)
-    th.start()
-    th.join(TIMEOUT + 0.2)
-    return box.get("v")
+    data = _get_json_once(url, TIMEOUT, HTTP_TIMEOUT)
+    if data is not None:
+        return data
+    # Port is open: Ollama may be busy. Retry once with a longer wait.
+    if not _port_open(url):
+        return None
+    time.sleep(0.2)
+    return _get_json_once(url, RETRY_TIMEOUT, RETRY_HTTP_TIMEOUT)
 
 
 def _ollama_models(data) -> list[str]:
@@ -166,15 +184,33 @@ def _ollama_bin() -> str | None:
     return None
 
 
+def invalidate() -> None:
+    """Drop the discovery cache so the next status call probes again."""
+    _cache.update(at=0.0, ai=None, mcp=None, configured=None, ok=False)
+
+
+def ollama_alive() -> bool:
+    """True when Ollama answers /api/version. Tags can lag while a model loads."""
+    url = "http://127.0.0.1:11434/api/version"
+    if not _port_open(url):
+        return False
+    data = _get_json_once(url, TIMEOUT, HTTP_TIMEOUT)
+    return isinstance(data, dict) and bool(data.get("version"))
+
+
 def ensure_ollama(start: bool = True) -> bool:
     """If Ollama is installed but not answering, start `ollama serve` on this computer only."""
     tags_url = "http://127.0.0.1:11434/api/tags"
-    if _get_json(tags_url) is not None:
+    if ollama_alive() or _get_json(tags_url) is not None:
         return True
     if not start or offline():
         return False
-    # Port already taken: Ollama is up but not answering. Do not start a second serve.
+    # Port already taken: Ollama is up but busy or hung. Retry, do not start a second serve.
     if _port_open(tags_url):
+        for _ in range(3):
+            time.sleep(0.6)
+            if ollama_alive() or _get_json(tags_url) is not None:
+                return True
         return False
     binary = _ollama_bin()
     if not binary:
@@ -189,9 +225,9 @@ def ensure_ollama(start: bool = True) -> bool:
     except OSError as e:
         log.info("couldn't start Ollama: %s", e)
         return False
-    for _ in range(10):
-        time.sleep(0.4)
-        if _get_json("http://127.0.0.1:11434/api/tags") is not None:
+    for _ in range(12):
+        time.sleep(0.5)
+        if ollama_alive() or _get_json("http://127.0.0.1:11434/api/tags") is not None:
             return True
     return False
 
@@ -213,9 +249,18 @@ def probe_ai(*, start_ollama: bool = False) -> list[dict]:
 
     def _one(spec):
         data = _get_json(spec["models"])
-        if data is None:
+        names = []
+        if data is not None:
+            names = _ollama_models(data) if spec["kind"] == "ollama" else _openai_models(data)
+        elif spec["kind"] == "ollama" and ollama_alive():
+            # Version is up while tags is slow or 500 during a model load.
+            ps = _get_json("http://127.0.0.1:11434/api/ps")
+            names = _ollama_models(ps) if ps is not None else []
+            if not names:
+                fallback = os.environ.get("AI_MODEL") or "ollama"
+                names = [fallback]
+        else:
             return None
-        names = _ollama_models(data) if spec["kind"] == "ollama" else _openai_models(data)
         return {
             "id": spec["id"], "label": spec["label"], "base_url": spec["base"],
             "models": names, "model": pick_model(names, os.environ.get("AI_MODEL", "")),
@@ -264,6 +309,12 @@ def configured_endpoint_live(found: list[dict] | None = None) -> dict:
             names = _ollama_models(tags)
             return {"ok": True, "detail": f"Ollama · {cfg['model']}", "source": "openai_compat",
                     "models": names, "model": cfg["model"] or pick_model(names), "base_url": base}
+        if ollama_alive():
+            ps = _get_json("http://127.0.0.1:11434/api/ps")
+            names = _ollama_models(ps) if ps is not None else []
+            model = cfg["model"] or pick_model(names) or (names[0] if names else "")
+            return {"ok": True, "detail": f"Ollama · {model or 'running'}", "source": "openai_compat",
+                    "models": names, "model": model, "base_url": base}
         # Port is open but tags did not answer: do not wait on /v1/models as well.
         return {"ok": False, "detail": f"AI endpoint not reachable ({base})", "source": "", "models": [],
                 "model": cfg["model"], "base_url": base}
@@ -353,13 +404,61 @@ def probe_mcp() -> dict:
 
 def snapshot(*, refresh: bool = False, start_ollama: bool = False) -> dict:
     now = time.time()
-    if not refresh and _cache["ai"] is not None and now - _cache["at"] < CACHE_FOR:
+    ttl = CACHE_FOR if _cache.get("ok") else CACHE_FAIL_FOR
+    if not refresh and _cache["ai"] is not None and now - _cache["at"] < ttl:
         return {"ai_found": _cache["ai"], "mcp": _cache["mcp"], "configured": _cache.get("configured")}
     found = probe_ai(start_ollama=start_ollama)
     mcp = probe_mcp()
     configured = configured_endpoint_live(found)
-    _cache.update(at=now, ai=found, mcp=mcp, configured=configured)
+    ok = bool((configured or {}).get("ok") or best_local(found))
+    _cache.update(at=now, ai=found, mcp=mcp, configured=configured, ok=ok)
     return {"ai_found": found, "mcp": mcp, "configured": configured}
+
+
+def reconnect_local() -> bool:
+    """If the saved loopback endpoint is down, start Ollama when needed and probe again."""
+    if offline() and os.environ.get("ACS_OFFLINE") == "1":
+        return False
+    from . import ai_provider as ai
+
+    cfg = ai._cfg()
+    if cfg.get("mock"):
+        return True
+    base = cfg.get("base_url") or ""
+    if base and not is_loopback_url(base):
+        return True
+    snap = snapshot()
+    if (snap.get("configured") or {}).get("ok") or best_local(snap.get("ai_found")):
+        return True
+    started = False
+    if not base or (urlparse(base).port == 11434) or "11434" in base:
+        started = ensure_ollama(True)
+    invalidate()
+    snap = snapshot(refresh=True, start_ollama=False)
+    return bool(started or (snap.get("configured") or {}).get("ok") or best_local(snap.get("ai_found")))
+
+
+def schedule_reconnect() -> None:
+    """Start Ollama / re-probe in the background so /api/status stays responsive."""
+    global _reconnect_busy
+    if os.environ.get("ACS_OFFLINE") == "1":
+        return
+    with _reconnect_lock:
+        if _reconnect_busy:
+            return
+        _reconnect_busy = True
+
+    def _run():
+        global _reconnect_busy
+        try:
+            reconnect_local()
+        except Exception as e:
+            log.info("reconnect failed: %s", e)
+        finally:
+            with _reconnect_lock:
+                _reconnect_busy = False
+
+    threading.Thread(target=_run, daemon=True, name="acs-ai-reconnect").start()
 
 
 def best_local(found: list[dict] | None = None) -> dict | None:
@@ -397,10 +496,26 @@ def public_status() -> dict:
     found = snap["ai_found"] or []
     best = best_local(found)
     connected = bool(configured.get("ok") or best)
+    if not connected:
+        schedule_reconnect()
+    model = configured.get("model") or (best or {}).get("model") or ""
+    label = (best or {}).get("label") or ""
+    if connected and model and label and label not in str(configured.get("detail") or ""):
+        detail = f"{label} · {model}"
+    else:
+        detail = configured.get("detail") or (f"{label} · {model}" if model else "")
+    configured_out = {k: configured.get(k) for k in ("ok", "detail", "source", "model", "base_url", "models")}
+    if model:
+        configured_out["model"] = model
+    if detail:
+        configured_out["detail"] = detail
+    if connected:
+        configured_out["ok"] = True
     return {
         "connected": connected,
         "need_connect": not connected,
-        "configured": {k: configured.get(k) for k in ("ok", "detail", "source", "model", "base_url", "models")},
+        "checking": False,
+        "configured": configured_out,
         "found": [{"id": f["id"], "label": f["label"], "base_url": f["base_url"], "model": f["model"],
                    "models": f["models"][:12]} for f in found],
         "mcp": snap["mcp"],

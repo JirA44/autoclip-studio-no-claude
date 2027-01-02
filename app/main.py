@@ -175,8 +175,12 @@ class SourceIn(BaseModel):
 
 @app.get("/api/status")
 async def status():
-    claude_s = await asyncio.to_thread(claude.auth_status)
     ai_s = await asyncio.to_thread(discover.public_status)
+    claude_s = await asyncio.to_thread(claude.auth_status)
+    # Keep Connections and the Connect your AIs banner on the same live probe.
+    if isinstance(claude_s, dict) and isinstance(ai_s, dict):
+        claude_s = {**claude_s, "ok": bool(ai_s.get("connected")),
+                    "detail": (ai_s.get("configured") or {}).get("detail") or claude_s.get("detail")}
     return {
         "claude": claude_s,
         "footage": render.footage_status(),
@@ -195,7 +199,9 @@ def get_autoconfig():
 
 @app.post("/api/autoconfig")
 async def run_autoconfig():
+    discover.invalidate()
     report = await asyncio.to_thread(autoconfig.run, start_ollama=True)
+    discover.invalidate()
     return {**report, "discover": discover.public_status()}
 
 

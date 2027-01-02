@@ -745,7 +745,7 @@
       <span class="count" x-show="missingSetup().length" x-text="missingSetup().length"></span></a>
     <div class="side-foot">
       <div class="row-s"><span class="dot" :class="status.ai?.connected?'ok':'err'"></span><span x-t>AI</span>
-        <span class="small muted" x-show="status.ai?.configured?.model" x-text="status.ai.configured.model" style="margin-left:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:92px"></span></div>
+        <span class="small muted" x-show="connectedModel()" x-text="connectedModel()" :title="status.ai?.configured?.detail || connectedModel()" style="margin-left:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:92px"></span></div>
       <div class="row-s"><span class="dot" :class="status.mcp?.ok&&'ok'"></span><span x-t>MCP</span>
         <span class="small muted" x-show="status.mcp?.count" x-text="status.mcp.count" style="margin-left:auto"></span></div>
       <div class="row-s"><span class="dot" :class="status.footage?.ok&&'ok'"></span><span x-t>Stock footage</span></div>
@@ -3669,7 +3669,7 @@ function app() {
     ready: false, route: { page:'studio', id:null, sub:null }, lang: 'en', theme: 'system', langOpen: false, notesAcked: false,
     uiLangs: [{code:'fr', flag:'🇫🇷', name:'Français'}, {code:'en', flag:'🇬🇧', name:'English'}, {code:'vi', flag:'🇻🇳', name:'Tiếng Việt'}],
     languages: ['English','Vietnamese','Spanish','Portuguese','French','German','Italian','Indonesian'],
-    status: {}, cl: {}, cfg: { claude:{}, footage:{} },
+    status: {}, statusReady: false, cl: {}, cfg: { claude:{}, footage:{} },
     projects: [], voices: {}, ideas: [], autopilot: {}, autoForm: { niche:'' },
     form: { topic:'', language:'English', format:'shorts', duration:45, voice_rate:1.0, style:'', voice:'', brand_id:null, context:[], engine:'classic', model:'', effort:'', github_repo:'', style_id:'', playbook_id:'', hook:'', music:'', sfx:true, plan:true, reference_id:'', make_template:false },
     models: { models: [], efforts: [], defaults: {} }, usageInfo: {}, usageDays: 30, plan: {}, planLoading: false, showTable: false, hoverDay: null,
@@ -3724,7 +3724,15 @@ function app() {
     // ------------------------------------------------ language & theme
     t(key, vars) { return tr(key, vars); },
     langFlag() { return (this.uiLangs.find(l => l.code === this.lang) || this.uiLangs[1]).flag; },
-    needConnectAi() { return this.status.need_ai === true || (this.status.ai && this.status.ai.connected === false); },
+    needConnectAi() {
+      if (!this.statusReady || !this.status?.ai) return false;
+      if (this.status.ai.checking) return false;
+      return this.status.need_ai === true || this.status.ai.connected === false;
+    },
+    connectedModel() {
+      if (!this.status.ai?.connected) return '';
+      return this.status.ai.configured?.model || this.status.ai.found?.[0]?.model || '';
+    },
     mcpStatus() {
       const m = this.status.mcp;
       if (!m) return this.t('Checking…');
@@ -3967,6 +3975,7 @@ function app() {
       setInterval(() => { this.loadProjects(); this.loadLive(); this.tplTick(); }, 2500);
       setInterval(() => { if (this.live.started && this.cur && this.isBusy(this.cur) && !document.hidden) this.now = Date.now() / 1000; }, 1000);
       setInterval(() => this.refreshStatus(), 30000);
+      setInterval(() => { if (!document.hidden && this.statusReady && this.status.ai && !this.status.ai.connected) this.refreshStatus(); }, 8000);
     },
     // The repository picker serves the composer and the brand-kit importer: onPick receives "owner/repo".
     async ghOpen(el, onPick = r => { this.form.github_repo = r; }, current = this.form.github_repo) {
@@ -4171,7 +4180,10 @@ function app() {
       this._composerSaved = json;
       await this.api('/api/composer', { method:'PUT', body: JSON.parse(json) }).catch(() => {});
     },
-    async refreshStatus() { this.status = await this.api('/api/status').catch(() => this.status); },
+    async refreshStatus() {
+      const s = await this.api('/api/status').catch(() => null);
+      if (s) { this.status = s; this.statusReady = true; }
+    },
     async loadVoices(lang) {
       if (!this.voices[lang]) { const v = await this.api(`/api/voices?language=${encodeURIComponent(lang)}`).catch(() => []); this.voices = { ...this.voices, [lang]: v }; }
       // A remembered voice from the other provider (or language) isn't offered: fall back to the default.

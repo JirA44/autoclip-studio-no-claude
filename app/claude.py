@@ -316,9 +316,21 @@ def auth_status() -> dict:
         if str(cfg.get("model") or "").endswith("-free") or "cli" in str(cfg.get("model") or "").lower():
             settings.put("claude", {**settings.get("claude"), "model": "byo-ai"})
     avail = ai.available()
-    if avail["ok"]:
+    if not avail["ok"]:
+        return {"ok": False, "detail": avail["detail"], "source": source or ""}
+    # Configured is not enough for loopback: the UI banner uses live reachability.
+    if avail.get("source") == "mock" or os.environ.get("ACS_OFFLINE") == "1":
         return {"ok": True, "detail": avail["detail"], "source": source or avail.get("source") or "openai_compat"}
-    return {"ok": False, "detail": avail["detail"], "source": source or ""}
+    from . import discover
+    base = avail.get("base_url") or ""
+    if discover.is_loopback_url(base):
+        live = discover.public_status()
+        if live.get("connected"):
+            detail = (live.get("configured") or {}).get("detail") or avail["detail"]
+            return {"ok": True, "detail": detail, "source": source or avail.get("source") or "openai_compat"}
+        detail = (live.get("configured") or {}).get("detail") or f"AI endpoint not reachable ({base})"
+        return {"ok": False, "detail": detail, "source": source or avail.get("source") or ""}
+    return {"ok": True, "detail": avail["detail"], "source": source or avail.get("source") or "openai_compat"}
 
 
 def app_status() -> dict:

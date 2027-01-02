@@ -2,6 +2,13 @@
 
 What's new in **ACS** (generative short studio), newest first. Fork of [OpenYard AutoClip Studio](https://github.com/openyard-cloud/autoclip-studio). ACS is not a long-video clipper. Releases: [JirA44/autoclip-studio-no-claude](https://github.com/JirA44/autoclip-studio-no-claude/releases). To update, see the README.
 
+## Fork — live AI status — 2027-01-02
+
+- Connections and **Connect your AIs** follow whether the endpoint actually answers. A configured URL is not treated as connected when Ollama is down.
+- Local discovery waits longer on a busy Windows box, retries once, and uses Ollama `/api/version` when `/api/tags` is slow. The banner stays hidden until the first status arrives.
+- If Ollama comes back, ACS reconnects in the background. **Scan again** starts Ollama when it is installed and stopped, then probes again.
+- The sidebar shows the connected local model name.
+
 ## v0.2.0 — 2027-01-01
 
 - **Language:** a flag next to ACS switches French / English / Vietnamese. The choice is remembered.

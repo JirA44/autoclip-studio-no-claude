@@ -23,7 +23,13 @@ def test_closed_loopback_port_fails_fast():
     import time
     t = time.time()
     assert discover._get_json("http://127.0.0.1:1/v1/models") is None
-    assert time.time() - t < 1.5
+    assert time.time() - t < 2.0
+
+
+def test_timeouts_fit_a_busy_windows_box():
+    assert discover.TIMEOUT >= 2.0
+    assert discover.RETRY_TIMEOUT >= discover.TIMEOUT
+    assert discover.CONNECT_TIMEOUT >= 0.5
 
 
 def test_best_local_needs_a_model():
@@ -65,3 +71,28 @@ def test_remote_configured_endpoint_counts_as_connected(monkeypatch):
     monkeypatch.setenv("AI_MODEL", "gpt-4o-mini")
     live = discover.configured_endpoint_live()
     assert live["ok"] and "openai.com" in live["detail"]
+
+
+def test_status_need_connect_matches_connected_flag(monkeypatch):
+    monkeypatch.setenv("ACS_OFFLINE", "1")
+    monkeypatch.setenv("AI_MOCK", "1")
+    st = discover.public_status()
+    assert st["connected"] is True
+    assert st["need_connect"] is False
+    monkeypatch.delenv("AI_MOCK", raising=False)
+    monkeypatch.delenv("AUTOCLIP_FORCE_MOCK", raising=False)
+    monkeypatch.delenv("AI_BASE_URL", raising=False)
+    from app import ai_provider as ai
+    monkeypatch.setattr(ai, "DEFAULT_BASE_URL", "")
+    monkeypatch.setattr(ai, "_saved_local", lambda: {})
+    st = discover.public_status()
+    assert st["connected"] is False
+    assert st["need_connect"] is True
+    assert st["message_key"] == "Connect your AIs"
+
+
+def test_invalidate_clears_cache():
+    discover._cache.update(at=1.0, ai=[], mcp={}, configured={"ok": True}, ok=True)
+    discover.invalidate()
+    assert discover._cache["ai"] is None
+    assert discover._cache["ok"] is False

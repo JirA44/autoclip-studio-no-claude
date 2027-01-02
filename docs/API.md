@@ -6,7 +6,7 @@ The web UI uses this JSON API; you can script it too. Everything runs on the loc
 
 | Method | Path | |
 |---|---|---|
-| GET | `/api/status` | Claude / footage / voice / Claude Motion status, plus `ai`, `mcp`, `need_ai` (local discovery) |
+| GET | `/api/status` | Footage / voice / Motion status, plus `ai`, `mcp`, `need_ai`. `claude.ok` matches live AI reachability, not merely a configured URL. |
 | GET, POST | `/api/autoconfig` | First-run defaults and a fresh local AI/MCP scan |
 | PUT | `/api/ui/lang` | `{lang}`: `fr`, `en` or `vi` |
 | GET, PUT | `/api/settings`, `/api/settings/{section}` | Connections settings (secrets are masked on read); `music.auto` is what *Automatic* music does when the brand kit has none: `compose` (Claude writes the score; default), `free` (library, else Openverse), `elevenlabs` or `off` |
